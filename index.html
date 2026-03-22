@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RevenueCat × SwiftUI — Le Guide Complet Abonnements & IAP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;700;900&family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:      #050d1a;
+  --navy2:     #091428;
+  --navy3:     #0d1c36;
+  --card:      #101e38;
+  --card2:     #152444;
+  --border:    #1e3258;
+  --border2:   #2a4470;
+  --gold:      #f5c842;
+  --gold2:     #ffd96a;
+  --gold3:     #ffe899;
+  --gold-dim:  rgba(245,200,66,0.12);
+  --gold-glow: rgba(245,200,66,0.2);
+  --cyan:      #38d9f5;
+  --cyan-dim:  rgba(56,217,245,0.1);
+  --green:     #3ddc84;
+  --green-dim: rgba(61,220,132,0.1);
+  --red:       #ff5c5c;
+  --purple:    #9d7ff5;
+  --text:      #e8eef8;
+  --text2:     #7a90b8;
+  --text3:     #3d5278;
+  --mono:      'Fira Code', monospace;
+  --display:   'Unbounded', sans-serif;
+  --body:      'Outfit', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--navy);
+  color: var(--text);
+  font-family: var(--body);
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--navy); }
+::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 999; opacity: 0.6;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: rgba(5,13,26,0.9);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  height: 58px;
+  display: flex; align-items: center;
+  padding: 0 48px;
+  justify-content: space-between;
+}
+.nav-logo {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--gold);
+  display: flex; align-items: center; gap: 10px;
+}
+.nav-logo-mark {
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, var(--gold), #e8a020);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 0 16px var(--gold-glow);
+}
+.nav-links { display: flex; gap: 24px; list-style: none; align-items: center; }
+.nav-links a {
+  color: var(--text2);
+  text-decoration: none;
+  font-size: 13px;
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--gold); }
+.nav-cta {
+  background: var(--gold) !important;
+  color: var(--navy) !important;
+  padding: 8px 20px !important;
+  border-radius: 6px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px !important;
+  font-size: 11px !important;
+}
+.nav-cta:hover { background: var(--gold2) !important; box-shadow: 0 0 20px var(--gold-glow); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 120px 48px 80px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 80px 80px;
+  opacity: 0.15;
+}
+.hero-glow-tl { position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(245,200,66,0.07), transparent 70%); top: -100px; left: -100px; }
+.hero-glow-br { position: absolute; width: 400px; height: 400px; background: radial-gradient(circle, rgba(56,217,245,0.06), transparent 70%); bottom: 0; right: 0; }
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  color: var(--gold); text-transform: uppercase;
+  background: var(--gold-dim); border: 1px solid rgba(245,200,66,0.2);
+  padding: 6px 16px; border-radius: 3px;
+  margin-bottom: 32px;
+  opacity: 0; animation: heroFade .5s .1s ease forwards;
+}
+.eyebrow-dot { width: 6px; height: 6px; background: var(--gold); border-radius: 50%; animation: pulse-gold 1.5s infinite; }
+@keyframes pulse-gold { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+@keyframes heroFade { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:none} }
+
+.hero h1 {
+  font-family: var(--display);
+  font-size: clamp(36px, 6vw, 88px);
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 1.0;
+  margin-bottom: 24px;
+  opacity: 0; animation: heroFadeUp .7s .25s ease forwards;
+}
+@keyframes heroFadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:none} }
+.h1-gold { color: var(--gold); display: block; }
+.h1-cyan { color: var(--cyan); display: block; }
+.h1-dim  { color: var(--text2); display: block; }
+
+.hero-sub {
+  font-size: 18px; color: var(--text2);
+  max-width: 700px; margin: 0 auto 48px;
+  line-height: 1.8;
+  opacity: 0; animation: heroFadeUp .7s .4s ease forwards;
+}
+
+.hero-actions {
+  display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+  opacity: 0; animation: heroFadeUp .7s .55s ease forwards;
+}
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold), #e8a020);
+  color: var(--navy);
+  padding: 15px 36px; border-radius: 6px;
+  font-family: var(--display); font-size: 12px; font-weight: 700;
+  text-decoration: none; letter-spacing: 1.5px; text-transform: uppercase;
+  transition: all .2s;
+  box-shadow: 0 4px 24px rgba(245,200,66,0.3);
+}
+.btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(245,200,66,0.4); }
+.btn-ghost-gold {
+  border: 1px solid var(--border2); color: var(--text2);
+  padding: 15px 36px; border-radius: 6px;
+  font-family: var(--display); font-size: 12px;
+  text-decoration: none; letter-spacing: 1.5px; text-transform: uppercase;
+  transition: all .2s;
+}
+.btn-ghost-gold:hover { border-color: var(--gold); color: var(--gold); }
+
+.hero-metrics {
+  display: flex; gap: 60px; margin-top: 80px; justify-content: center;
+  opacity: 0; animation: heroFadeUp .7s .7s ease forwards;
+}
+.hm { text-align: center; }
+.hm-n { font-family: var(--display); font-size: 34px; font-weight: 900; color: var(--gold); display: block; letter-spacing: -1px; }
+.hm-l { font-size: 12px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; font-family: var(--mono); }
+
+/* ── SECTIONS ── */
+.sw { max-width: 1080px; margin: 0 auto; padding: 100px 48px; }
+
+.s-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 4px;
+  color: var(--gold); text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.s-label::after { content:''; width: 40px; height: 1px; background: var(--gold); opacity: 0.4; }
+
+.s-title {
+  font-family: var(--display);
+  font-size: clamp(24px, 3.5vw, 44px);
+  font-weight: 700; letter-spacing: -1.5px;
+  margin-bottom: 14px; line-height: 1.1;
+}
+.s-desc {
+  color: var(--text2); font-size: 16px;
+  max-width: 720px; margin-bottom: 56px; line-height: 1.8;
+}
+
+/* ── HR ── */
+.hr { border: none; border-top: 1px solid var(--border); max-width: 1080px; margin: 0 auto; }
+
+/* ── CODE BLOCKS ── */
+.code-block {
+  background: #030810;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 20px 0;
+  position: relative;
+}
+.code-block::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, var(--gold), var(--cyan), transparent);
+  opacity: 0.6;
+}
+.cb-header {
+  background: rgba(255,255,255,0.03);
+  padding: 10px 20px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.cb-dots { display: flex; gap: 5px; }
+.cbd { width: 10px; height: 10px; border-radius: 50%; }
+.cbd-r { background: #ff5f57; }
+.cbd-y { background: #ffbd2e; }
+.cbd-g { background: #28ca41; }
+.cb-tag {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--gold); background: var(--gold-dim);
+  padding: 2px 8px; border-radius: 3px; letter-spacing: 1px;
+}
+.cb-file {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--text3); margin-left: auto;
+}
+pre {
+  padding: 22px; overflow-x: auto;
+  font-family: var(--mono); font-size: 13px; line-height: 1.9; color: #c8d8f0;
+}
+.kw  { color: #ff8fab; }
+.tp  { color: var(--cyan); }
+.st  { color: #a8f0be; }
+.nm  { color: var(--gold2); }
+.cm  { color: #2a4470; font-style: italic; }
+.fn  { color: #ffd96a; }
+.pr  { color: var(--purple); }
+.dc  { color: #ff9f45; }
+.op  { color: var(--text3); }
+.ky2 { color: var(--gold3); }
+
+/* ── TERMINAL ── */
+.terminal {
+  background: #020609; border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; margin: 20px 0;
+}
+.t-bar {
+  background: var(--card2); padding: 8px 16px;
+  display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+}
+.terminal pre { padding: 18px; font-size: 12.5px; line-height: 1.8; }
+.tp2 { color: var(--gold); }
+.tc  { color: var(--text); }
+.tok { color: var(--green); }
+.tw  { color: #ffc97a; }
+.te  { color: var(--red); }
+
+/* ── CALLOUT ── */
+.callout {
+  border-radius: 6px; padding: 18px 22px; margin: 20px 0;
+  display: flex; gap: 14px; font-size: 14px; line-height: 1.7;
+  position: relative;
+}
+.callout::before { content:''; position:absolute; left:0;top:0;bottom:0; width:3px; border-radius:1px; }
+.c-gold   { background: rgba(245,200,66,0.06); border: 1px solid rgba(245,200,66,0.15); }
+.c-gold::before   { background: var(--gold); }
+.c-cyan   { background: var(--cyan-dim); border: 1px solid rgba(56,217,245,0.15); }
+.c-cyan::before   { background: var(--cyan); }
+.c-green  { background: var(--green-dim); border: 1px solid rgba(61,220,132,0.15); }
+.c-green::before  { background: var(--green); }
+.c-red    { background: rgba(255,92,92,0.06); border: 1px solid rgba(255,92,92,0.15); }
+.c-red::before    { background: var(--red); }
+.ci { font-size: 18px; flex-shrink: 0; }
+.cb-text { color: var(--text); }
+.cb-text strong { color: inherit; }
+
+/* ── INLINE CODE ── */
+.ic {
+  font-family: var(--mono); font-size: 12px;
+  background: var(--gold-dim); color: var(--gold2);
+  padding: 2px 7px; border-radius: 3px; border: 1px solid rgba(245,200,66,0.2);
+}
+
+/* ── STEPS ── */
+.steps { display: flex; flex-direction: column; }
+.step { display: grid; grid-template-columns: 68px 1fr; gap: 0 28px; }
+.step-l { display: flex; flex-direction: column; align-items: center; }
+.step-num {
+  width: 44px; height: 44px;
+  background: var(--gold-dim); border: 1.5px solid var(--gold);
+  border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-size: 16px; font-weight: 700; color: var(--gold);
+  flex-shrink: 0; box-shadow: 0 0 16px var(--gold-glow);
+}
+.step-conn { width: 1px; flex: 1; background: linear-gradient(var(--gold), var(--border)); margin: 8px 0; opacity: 0.4; }
+.step:last-child .step-conn { display: none; }
+.step-r { padding-bottom: 52px; }
+.step-r h3 { font-family: var(--display); font-size: 19px; font-weight: 700; margin-bottom: 10px; padding-top: 10px; letter-spacing: -0.5px; }
+.step-r p { color: var(--text2); font-size: 15px; line-height: 1.8; margin-bottom: 14px; }
+
+/* ── FEAT GRID ── */
+.feat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+  gap: 16px; margin: 36px 0;
+}
+.feat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 26px;
+  transition: all .2s; position: relative; overflow: hidden;
+}
+.feat-card:hover { border-color: rgba(245,200,66,0.3); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+.feat-card::after {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(135deg, var(--gold-dim), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.feat-card:hover::after { opacity: 1; }
+.fi { font-size: 28px; margin-bottom: 14px; display: block; }
+.feat-card h3 { font-family: var(--display); font-size: 14px; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.3px; }
+.feat-card p { color: var(--text2); font-size: 14px; line-height: 1.65; position: relative; z-index: 1; }
+
+/* ── TABLE ── */
+.tbl { width:100%; border-collapse:collapse; font-size:14px; margin:28px 0; }
+.tbl th {
+  background: var(--card2); padding: 12px 18px; text-align: left;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--text3);
+  border-bottom: 2px solid var(--border2);
+}
+.tbl td { padding: 12px 18px; border-bottom: 1px solid var(--border); color: var(--text2); vertical-align: top; }
+.tbl tr:hover td { background: rgba(255,255,255,0.02); }
+.tbl .t-gold { color: var(--gold); font-weight: 600; font-family: var(--mono); font-size: 12px; }
+.tbl .t-cyan { color: var(--cyan); }
+.tbl .t-ok { color: var(--green); }
+.tbl .t-no { color: var(--text3); }
+.tbl .t-warn { color: #ffc97a; }
+
+/* ── TOC ── */
+.toc-band {
+  background: var(--navy2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 48px;
+}
+.toc-inner { max-width: 1080px; margin: 0 auto; }
+.toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 6px; margin-top: 20px; }
+.toc-a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: 6px; text-decoration: none;
+  color: var(--text2); font-family: var(--mono); font-size: 11px;
+  letter-spacing: 0.5px; transition: all .2s;
+}
+.toc-a:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+.toc-n { color: var(--gold); font-weight: 700; }
+
+/* ── REVEAL ── */
+.reveal { opacity:0; transform:translateY(24px); transition:opacity .6s ease, transform .6s ease; }
+.reveal.visible { opacity:1; transform:none; }
+
+/* ── ANCHOR ── */
+[id] { scroll-margin-top: 78px; }
+
+/* ── TWO COL ── */
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:start; margin:32px 0; }
+@media(max-width:820px){ .two-col{grid-template-columns:1fr;} }
+.tc-text h3 { font-family:var(--display); font-size:20px; font-weight:700; margin-bottom:10px; letter-spacing:-0.5px; }
+.tc-text p { color:var(--text2); font-size:15px; line-height:1.8; margin-bottom:14px; }
+
+/* ── BADGES ── */
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.chip { font-family:var(--mono); font-size:10px; padding:4px 10px; border-radius:3px; letter-spacing:1px; text-transform:uppercase; }
+.chip-g  { background: rgba(245,200,66,0.1); color: var(--gold); border:1px solid rgba(245,200,66,0.2); }
+.chip-c  { background: var(--cyan-dim); color: var(--cyan); border:1px solid rgba(56,217,245,0.2); }
+.chip-gr { background: var(--green-dim); color: var(--green); border:1px solid rgba(61,220,132,0.2); }
+.chip-p  { background: rgba(157,127,245,0.1); color:var(--purple); border:1px solid rgba(157,127,245,0.2); }
+
+/* ── PRICING ── */
+.pricing-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:16px; margin:36px 0; }
+.p-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:30px 24px; position:relative; transition:all .2s; }
+.p-card:hover { border-color:rgba(245,200,66,0.3); box-shadow:0 8px 32px rgba(0,0,0,0.3); }
+.p-card.pf { border-color:var(--gold); box-shadow:0 0 40px rgba(245,200,66,0.12); }
+.p-badge { position:absolute; top:-13px; left:50%; transform:translateX(-50%); background:var(--gold); color:var(--navy); font-family:var(--display); font-size:10px; font-weight:700; letter-spacing:2px; padding:4px 14px; border-radius:3px; white-space:nowrap; }
+.p-plan { font-family:var(--mono); font-size:10px; letter-spacing:3px; color:var(--text3); margin-bottom:10px; }
+.p-price { font-family:var(--display); font-size:40px; font-weight:900; letter-spacing:-2px; color:var(--text); }
+.p-price sub { font-size:14px; font-weight:400; color:var(--text3); font-family:var(--body); letter-spacing:0; }
+.p-desc { color:var(--text2); font-size:13px; margin:12px 0 20px; line-height:1.6; }
+.p-feats { list-style:none; }
+.p-feats li { padding:8px 0; font-size:13px; border-bottom:1px solid var(--border); display:flex; gap:8px; color:var(--text2); }
+.p-feats li:last-child { border:none; }
+.pok { color:var(--green); flex-shrink:0; }
+.pno { color:var(--text3); flex-shrink:0; }
+
+/* ── FOOTER ── */
+footer { background:var(--navy2); border-top:1px solid var(--border); padding:60px 48px; text-align:center; }
+.f-logo { font-family:var(--display); font-size:16px; font-weight:700; letter-spacing:3px; color:var(--gold); margin-bottom:14px; }
+.f-links { display:flex; gap:24px; justify-content:center; list-style:none; margin:20px 0; flex-wrap:wrap; }
+.f-links a { color:var(--text3); text-decoration:none; font-size:13px; transition:color .2s; }
+.f-links a:hover { color:var(--gold); }
+.f-copy { color:var(--text3); font-size:12px; font-family:var(--mono); }
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  nav{padding:0 20px;} .nav-links{display:none;}
+  .sw{padding:60px 24px;} .toc-band{padding:40px 24px;} footer{padding:40px 24px;}
+  .hero{padding:100px 24px 60px;} .hero-metrics{gap:28px;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-mark">$</div>
+    REVENUECAT
+  </div>
+  <ul class="nav-links">
+    <li><a href="#pourquoi">Pourquoi</a></li>
+    <li><a href="#concepts">Concepts</a></li>
+    <li><a href="#install">Install</a></li>
+    <li><a href="#offerings">Offerings</a></li>
+    <li><a href="#paywall">Paywall</a></li>
+    <li><a href="#entitlements">Entitlements</a></li>
+    <li><a href="#avance">Avancé</a></li>
+    <li><a href="#pricing">Tarifs</a></li>
+    <li><a href="https://app.revenuecat.com/signup" target="_blank" class="nav-cta">Démarrer</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow-tl"></div>
+  <div class="hero-glow-br"></div>
+
+  <div class="hero-eyebrow">
+    <div class="eyebrow-dot"></div>
+    Guide Complet 2025 — iOS · macOS · SwiftUI
+  </div>
+
+  <h1>
+    <span class="h1-dim">Arrête de</span>
+    <span class="h1-gold">réinventer</span>
+    <span class="h1-cyan">la monétisation</span>
+  </h1>
+
+  <p class="hero-sub">
+    RevenueCat est la plateforme de référence pour gérer abonnements, achats in-app et paywalls dans tes apps Swift. Setup en 15 minutes, StoreKit 2 natif, paywalls sans code, analytics de revenus — tout inclus.
+  </p>
+
+  <div class="hero-actions">
+    <a href="#install" class="btn-gold">Commencer le guide →</a>
+    <a href="https://revenuecat.com" class="btn-ghost-gold" target="_blank">revenuecat.com ↗</a>
+  </div>
+
+  <div class="hero-metrics">
+    <div class="hm"><span class="hm-n">30 000+</span><span class="hm-l">Apps</span></div>
+    <div class="hm"><span class="hm-n">$10B+</span><span class="hm-l">Revenus gérés</span></div>
+    <div class="hm"><span class="hm-n">MIT</span><span class="hm-l">SDK Open Source</span></div>
+    <div class="hm"><span class="hm-n">Free</span><span class="hm-l">Jusqu'à $2.5k MRR</span></div>
+  </div>
+</div>
+
+<!-- TOC -->
+<div class="toc-band">
+  <div class="toc-inner">
+    <div class="s-label">Navigation</div>
+    <div class="toc-grid">
+      <a href="#pourquoi"     class="toc-a"><span class="toc-n">01</span> Pourquoi RevenueCat</a>
+      <a href="#concepts"     class="toc-a"><span class="toc-n">02</span> Concepts clés</a>
+      <a href="#appstore"     class="toc-a"><span class="toc-n">03</span> App Store Connect</a>
+      <a href="#install"      class="toc-a"><span class="toc-n">04</span> Installation SPM</a>
+      <a href="#config"       class="toc-a"><span class="toc-n">05</span> Configuration SDK</a>
+      <a href="#offerings"    class="toc-a"><span class="toc-n">06</span> Offerings & Packages</a>
+      <a href="#purchase"     class="toc-a"><span class="toc-n">07</span> Faire un achat</a>
+      <a href="#entitlements" class="toc-a"><span class="toc-n">08</span> Entitlements</a>
+      <a href="#paywall"      class="toc-a"><span class="toc-n">09</span> Paywalls RevenueCatUI</a>
+      <a href="#custom-paywall" class="toc-a"><span class="toc-n">10</span> Paywall Custom</a>
+      <a href="#restore"      class="toc-a"><span class="toc-n">11</span> Restore Purchases</a>
+      <a href="#users"        class="toc-a"><span class="toc-n">12</span> User Management</a>
+      <a href="#avance"       class="toc-a"><span class="toc-n">13</span> Patterns avancés</a>
+      <a href="#testing"      class="toc-a"><span class="toc-n">14</span> Testing & Debug</a>
+      <a href="#webhooks"     class="toc-a"><span class="toc-n">15</span> Webhooks & Analytics</a>
+      <a href="#pricing"      class="toc-a"><span class="toc-n">16</span> Tarifs</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SECTION 01 — POURQUOI REVENUECAT
+═══════════════════════════════════ -->
+<div class="sw reveal" id="pourquoi">
+  <div class="s-label">Section 01</div>
+  <h2 class="s-title">Pourquoi RevenueCat ?</h2>
+  <p class="s-desc">
+    Implémenter StoreKit tout seul, c'est 2-3 semaines de dev pour gérer correctement les receipts, les renouvellements, les edge cases, les upgrades/downgrades et les refunds. RevenueCat le fait en 15 minutes.
+  </p>
+
+  <div class="feat-grid">
+    <div class="feat-card">
+      <span class="fi">⚡</span>
+      <h3>StoreKit 2 Natif</h3>
+      <p>SDK 100% Swift, support natif Swift async/await et StoreKit 2. Pas de callback hell, du code moderne et lisible.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fi">💳</span>
+      <h3>Paywalls Sans Code</h3>
+      <p>Crée et modifie tes paywalls depuis le dashboard RevenueCat, sans déployer une nouvelle version app. Server-driven UI.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fi">📊</span>
+      <h3>Analytics de Revenus</h3>
+      <p>MRR, churn, LTV, conversion par paywall, cohortes de rétention — tout est calculé automatiquement.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fi">🧪</span>
+      <h3>A/B Testing Intégré</h3>
+      <p>Teste différentes offres, prix et designs de paywall avec les Experiments. Statistiquement significatif dès le dashboard.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fi">🔗</span>
+      <h3>Webhooks & Intégrations</h3>
+      <p>Amplitude, Mixpanel, Segment, Braze, Slack, Firebase — intégrations natives. Webhooks pour ton backend custom.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fi">🛡️</span>
+      <h3>Validation Côté Serveur</h3>
+      <p>RevenueCat valide les receipts Apple côté serveur automatiquement. Zéro risque de fraude côté client.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fi">🌐</span>
+      <h3>Cross-Platform</h3>
+      <p>iOS, macOS, Android, React Native, Flutter, Unity — même entitlement, même dashboard pour toutes les plateformes.</p>
+    </div>
+    <div class="feat-card">
+      <span class="fi">🔓</span>
+      <h3>Open Source</h3>
+      <p>Le SDK purchases-ios est MIT sur GitHub. Tu sais exactement ce que ton app envoie et comment les achats sont traités.</p>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-0.5px;margin:56px 0 20px;">RevenueCat vs StoreKit seul vs concurrence</h3>
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>FONCTIONNALITÉ</th>
+        <th style="color:var(--gold);">REVENUECAT</th>
+        <th>StoreKit seul</th>
+        <th>Adapty</th>
+        <th>Glassfy</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="t-gold">Setup time</td><td class="t-ok">~15 min</td><td class="t-warn">2-3 semaines</td><td class="t-ok">~20 min</td><td class="t-ok">~20 min</td></tr>
+      <tr><td class="t-gold">Receipt validation serveur</td><td class="t-ok">✓ Auto</td><td class="t-warn">Manuel</td><td class="t-ok">✓</td><td class="t-ok">✓</td></tr>
+      <tr><td class="t-gold">Paywalls no-code</td><td class="t-ok">✓ Avancé</td><td class="t-no">✗</td><td class="t-ok">✓</td><td class="t-no">✗</td></tr>
+      <tr><td class="t-gold">A/B Testing natif</td><td class="t-ok">✓ Experiments</td><td class="t-no">✗</td><td class="t-ok">✓</td><td class="t-no">✗</td></tr>
+      <tr><td class="t-gold">Analytics MRR/churn</td><td class="t-ok">✓ Complet</td><td class="t-no">✗</td><td class="t-ok">✓</td><td class="t-warn">Basique</td></tr>
+      <tr><td class="t-gold">Cross-platform</td><td class="t-ok">✓ iOS+Android+Web</td><td class="t-no">iOS only</td><td class="t-ok">✓</td><td class="t-warn">iOS+Android</td></tr>
+      <tr><td class="t-gold">Webhooks</td><td class="t-ok">✓</td><td class="t-no">✗</td><td class="t-ok">✓</td><td class="t-warn">Limité</td></tr>
+      <tr><td class="t-gold">Plan gratuit</td><td class="t-ok">jusqu'à $2.5k MRR</td><td class="t-ok">Gratuit (mais dev)</td><td class="t-warn">2500 users</td><td class="t-warn">10k transactions</td></tr>
+      <tr><td class="t-gold">Open Source SDK</td><td class="t-ok">✓ MIT</td><td class="t-ok">✓ Apple</td><td class="t-no">✗</td><td class="t-no">✗</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 02 — CONCEPTS
+═══════════════════════════════════ -->
+<div class="sw reveal" id="concepts">
+  <div class="s-label">Section 02</div>
+  <h2 class="s-title">Concepts Clés</h2>
+  <p class="s-desc">5 concepts fondamentaux à maîtriser avant d'écrire une ligne de code. Ça va tout clarifier.</p>
+
+  <table class="tbl">
+    <thead><tr><th>CONCEPT</th><th>DÉFINITION</th><th>EXEMPLE</th><th>RELATION</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="t-gold">Product</td>
+        <td>Un produit créé dans App Store Connect. Un IAP atomique.</td>
+        <td><span style="font-family:var(--mono);font-size:12px;color:var(--cyan);">com.myapp.premium_monthly</span></td>
+        <td>Contenu dans un Package</td>
+      </tr>
+      <tr>
+        <td class="t-gold">Package</td>
+        <td>Équivalent cross-platform d'un produit. Un Package contient le même produit pour iOS, Android, web.</td>
+        <td>Package "Monthly" = produit iOS + produit Android</td>
+        <td>Contenu dans une Offering</td>
+      </tr>
+      <tr>
+        <td class="t-gold">Offering</td>
+        <td>Un ensemble de Packages présentés ensemble sur un paywall. Une "offre" affichée à l'utilisateur.</td>
+        <td>Offering "default" = Pack Mensuel + Annuel + Lifetime</td>
+        <td>Affiché dans PaywallView</td>
+      </tr>
+      <tr>
+        <td class="t-gold">Entitlement</td>
+        <td>Un niveau d'accès débloqué après achat. Indépendant des produits spécifiques.</td>
+        <td>Entitlement "pro" = accès aux features premium</td>
+        <td>Associé à un ou plusieurs Products</td>
+      </tr>
+      <tr>
+        <td class="t-gold">CustomerInfo</td>
+        <td>L'état complet d'un utilisateur : achats actifs, historique, entitlements actifs.</td>
+        <td><span style="font-family:var(--mono);font-size:12px;color:var(--cyan);">customerInfo.entitlements["pro"]?.isActive</span></td>
+        <td>Retourné par Purchases.shared</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout c-gold">
+    <span class="ci">🎯</span>
+    <div class="cb-text">
+      <strong>La règle d'or :</strong> Dans ton code, tu vérifies toujours les <strong>Entitlements</strong>,
+      jamais les Product IDs. Comme ça, si tu changes tes produits, tu n'as pas à modifier ton code.
+      <span class="ic">entitlements["pro"]?.isActive</span> est la seule vérification dont tu as besoin.
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-0.5px;margin:40px 0 16px;">Architecture RevenueCat</h3>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Architecture</span></div>
+    <pre><span class="cm">// Hiérarchie des entités RevenueCat :</span>
+<span class="cm">//</span>
+<span class="cm">// Project (RevenueCat Dashboard)</span>
+<span class="cm">//   └── App (iOS)</span>
+<span class="cm">//         ├── Entitlements</span>
+<span class="cm">//         │     └── "pro"  ──────── débloqué par ces Products ──►</span>
+<span class="cm">//         │</span>
+<span class="cm">//         ├── Products</span>
+<span class="cm">//         │     ├── com.myapp.premium_monthly</span>
+<span class="cm">//         │     ├── com.myapp.premium_yearly</span>
+<span class="cm">//         │     └── com.myapp.lifetime</span>
+<span class="cm">//         │</span>
+<span class="cm">//         └── Offerings</span>
+<span class="cm">//               ├── "default"  (affiché dans PaywallView())</span>
+<span class="cm">//               │     ├── Package "monthly"   → com.myapp.premium_monthly</span>
+<span class="cm">//               │     ├── Package "annual"    → com.myapp.premium_yearly</span>
+<span class="cm">//               │     └── Package "lifetime"  → com.myapp.lifetime</span>
+<span class="cm">//               │</span>
+<span class="cm">//               └── "sale"  (offering spéciale pour les promos)</span>
+<span class="cm">//                     ├── Package "monthly_sale" → produit à prix réduit</span>
+<span class="cm">//                     └── Package "annual_sale"  → produit à prix réduit</span>
+
+<span class="cm">// Dans ton code SwiftUI :</span>
+<span class="cm">// 1. Tu affiche une Offering sur ton paywall</span>
+<span class="cm">// 2. L'user achète un Package (Monthly/Annual/Lifetime)</span>
+<span class="cm">// 3. RevenueCat active l'Entitlement "pro"</span>
+<span class="cm">// 4. Tu vérifies entitlement.isActive pour débloquer l'accès</span></pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 03 — APP STORE CONNECT
+═══════════════════════════════════ -->
+<div class="sw reveal" id="appstore">
+  <div class="s-label">Section 03</div>
+  <h2 class="s-title">Configurer App Store Connect</h2>
+  <p class="s-desc">
+    Avant d'écrire du code, tu dois créer tes produits dans App Store Connect ET dans le dashboard RevenueCat. Ces 2 configs doivent correspondre exactement.
+  </p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-l"><div class="step-num">A</div><div class="step-conn"></div></div>
+      <div class="step-r">
+        <h3>Créer un Subscription Group dans App Store Connect</h3>
+        <p>App Store Connect → Ton App → Features → Subscriptions → <strong>+ Subscription Group</strong>. Donne-lui un nom (ex: "Premium"). Un Subscription Group contient les produits d'abonnement de la même hiérarchie.</p>
+        <div class="callout c-cyan">
+          <span class="ci">ℹ️</span>
+          <div class="cb-text"><strong>Règle Apple :</strong> Un utilisateur ne peut être abonné qu'à un seul produit dans un même Subscription Group à la fois. Mets tes plans mensuel, annuel, et trimestriel dans le même groupe.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-l"><div class="step-num">B</div><div class="step-conn"></div></div>
+      <div class="step-r">
+        <h3>Créer les produits d'abonnement</h3>
+        <p>Dans le Subscription Group, crée tes produits. Nomenclature recommandée :</p>
+        <div class="code-block">
+          <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Product IDs</span></div>
+          <pre><span class="cm">// Convention : bundleID.feature.period</span>
+com.myapp.premium.monthly      <span class="cm">// abonnement mensuel</span>
+com.myapp.premium.annual       <span class="cm">// abonnement annuel</span>
+com.myapp.premium.weekly       <span class="cm">// abonnement hebdo (moins commun)</span>
+com.myapp.premium.lifetime     <span class="cm">// achat unique (Non-Consumable, pas dans le Sub Group)</span>
+
+<span class="cm">// Pour des features spécifiques :</span>
+com.myapp.export_pro.once      <span class="cm">// Consumable : export en PDF</span>
+com.myapp.stickers_pack1       <span class="cm">// Non-Consumable : pack de stickers</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-l"><div class="step-num">C</div><div class="step-conn"></div></div>
+      <div class="step-r">
+        <h3>Activer la capacité In-App Purchase dans Xcode</h3>
+        <div class="terminal">
+          <div class="t-bar">Xcode → Target → Signing & Capabilities</div>
+          <pre><span class="tok">✓</span> <span class="tc">Projet sélectionné → Target → Signing & Capabilities</span>
+<span class="tok">✓</span> <span class="tc">Cliquer + Capability</span>
+<span class="tok">✓</span> <span class="tc">Chercher "In-App Purchase"</span>
+<span class="tok">✓</span> <span class="tc">Double-cliquer pour l'ajouter</span>
+<span class="tw">⚠</span> <span class="tc">Sans cette capability, AUCUN achat ne fonctionnera</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-l"><div class="step-num">D</div><div class="step-conn"></div></div>
+      <div class="step-r">
+        <h3>Configurer dans le Dashboard RevenueCat</h3>
+        <p>Sur <a href="https://app.revenuecat.com" style="color:var(--gold)">app.revenuecat.com</a>, crée un nouveau Project puis une App iOS. RevenueCat te donnera une <strong>Public API Key</strong> (commence par <span class="ic">appl_</span>). Ensuite :</p>
+        <div class="callout c-green">
+          <span class="ci">✅</span>
+          <div class="cb-text">Dashboard → Products : importe chaque Product ID créé dans App Store Connect.<br>
+          Dashboard → Entitlements : crée un entitlement "pro" (ou le nom de ton choix).<br>
+          Dashboard → Entitlements → "pro" : attache-y tous tes Products premium.<br>
+          Dashboard → Offerings → Default : crée les Packages (monthly, annual, lifetime).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 04 — INSTALLATION
+═══════════════════════════════════ -->
+<div class="sw reveal" id="install">
+  <div class="s-label">Section 04</div>
+  <h2 class="s-title">Installation</h2>
+  <p class="s-desc">SPM via le mirror officiel — plus rapide que le repo principal.</p>
+
+  <div class="callout c-gold">
+    <span class="ci">⚡</span>
+    <div class="cb-text">
+      <strong>Utilise le mirror SPM :</strong> RevenueCat recommande d'utiliser
+      <span class="ic">https://github.com/RevenueCat/purchases-ios-spm.git</span>
+      plutôt que le repo principal. C'est jusqu'à 10x plus rapide à télécharger et à résoudre.
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-l"><div class="step-num">1</div><div class="step-conn"></div></div>
+      <div class="step-r">
+        <h3>Ajouter le Package SPM</h3>
+        <p>Xcode → File → Add Package Dependencies…</p>
+        <div class="code-block">
+          <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">URL SPM Mirror (recommandé)</span></div>
+          <pre>https://github.com/RevenueCat/purchases-ios-spm.git</pre>
+        </div>
+        <p>Dans "Choose Package Products for purchases-ios", sélectionne <strong>RevenueCat</strong> ET <strong>RevenueCatUI</strong> (pour les paywalls). Version : <span class="ic">5.0.0 &lt; 6.0.0</span> (Up to Next Major).</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-l"><div class="step-num">2</div><div class="step-conn"></div></div>
+      <div class="step-r" id="config">
+        <h3>Initialiser le SDK</h3>
+        <p>Appelle <span class="ic">Purchases.configure(withAPIKey:)</span> le plus tôt possible — dans <span class="ic">@main init()</span>.</p>
+        <div class="code-block">
+          <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">MyApp.swift</span></div>
+          <pre><span class="kw">import</span> SwiftUI
+<span class="kw">import</span> RevenueCat
+
+<span class="dc">@main</span>
+<span class="kw">struct</span> <span class="tp">MyApp</span>: <span class="tp">App</span> {
+
+    <span class="kw">init</span>() {
+        <span class="cm">// ── Configuration minimale ──────────────────────────</span>
+        <span class="tp">Purchases</span>.<span class="fn">configure</span>(withAPIKey: <span class="st">"appl_VOTRE_PUBLIC_API_KEY"</span>)
+
+        <span class="cm">// ── OU : Configuration avancée ──────────────────────</span>
+        <span class="tp">Purchases</span>.<span class="fn">configure</span>(with:
+            <span class="tp">Configuration</span>.<span class="fn">builder</span>(withAPIKey: <span class="st">"appl_VOTRE_PUBLIC_API_KEY"</span>)
+                .<span class="fn">with</span>(appUserID: <span class="kw">nil</span>)       <span class="cm">// nil = ID anonyme auto-généré</span>
+                .<span class="fn">with</span>(observerMode: <span class="kw">false</span>)    <span class="cm">// false = RevenueCat gère les achats</span>
+                .<span class="fn">with</span>(diagnosticsEnabled: <span class="kw">true</span>) <span class="cm">// logs détaillés</span>
+                .<span class="fn">build</span>()
+        )
+
+        <span class="cm">// ── Debug logging (désactiver en prod) ──────────────</span>
+        <span class="kw">#if</span> DEBUG
+        <span class="tp">Purchases</span>.<span class="pr">logLevel</span> = .<span class="pr">debug</span>
+        <span class="kw">#endif</span>
+    }
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">Scene</span> {
+        <span class="tp">WindowGroup</span> {
+            <span class="tp">RootView</span>()
+        }
+    }
+}</pre>
+        </div>
+        <div class="callout c-cyan">
+          <span class="ci">ℹ️</span>
+          <div class="cb-text">
+            <strong>API Key vs Secret Key :</strong> Tu n'utilises ici que la <strong>Public API Key</strong>
+            (commence par <span class="ic">appl_</span>). La Secret Key est réservée à ton backend pour les webhooks.
+            Ne commite jamais ta Secret Key dans ton code iOS.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-l"><div class="step-num">3</div><div class="step-conn"></div></div>
+      <div class="step-r">
+        <h3>Passer CustomerInfo en EnvironmentObject</h3>
+        <p>La bonne architecture SwiftUI consiste à exposer <span class="ic">CustomerInfo</span> via un <span class="ic">@EnvironmentObject</span> accessible partout dans ton app :</p>
+        <div class="code-block">
+          <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">SubscriptionManager.swift</span></div>
+          <pre><span class="kw">import</span> RevenueCat
+<span class="kw">import</span> SwiftUI
+
+<span class="cm">// ── Observable store pour l'état abonnement ──────────────</span>
+<span class="dc">@MainActor</span>
+<span class="kw">class</span> <span class="tp">SubscriptionManager</span>: <span class="tp">ObservableObject</span> {
+
+    <span class="dc">@Published</span> <span class="kw">var</span> customerInfo: <span class="tp">CustomerInfo</span>?
+    <span class="dc">@Published</span> <span class="kw">var</span> isLoading = <span class="kw">true</span>
+
+    <span class="cm">// Vérifie si l'entitlement "pro" est actif</span>
+    <span class="kw">var</span> isPro: <span class="tp">Bool</span> {
+        customerInfo?.entitlements[<span class="st">"pro"</span>]?.isActive == <span class="kw">true</span>
+    }
+
+    <span class="kw">init</span>() {
+        <span class="cm">// Écoute les mises à jour CustomerInfo en temps réel</span>
+        <span class="tp">Task</span> { <span class="kw">await</span> <span class="fn">listenForCustomerInfoUpdates</span>() }
+    }
+
+    <span class="kw">private func</span> <span class="fn">listenForCustomerInfoUpdates</span>() <span class="kw">async</span> {
+        <span class="kw">for await</span> info <span class="kw">in</span> <span class="tp">Purchases</span>.shared.<span class="pr">customerInfoStream</span> {
+            <span class="kw">self</span>.<span class="pr">customerInfo</span> = info
+            <span class="kw">self</span>.<span class="pr">isLoading</span> = <span class="kw">false</span>
+        }
+    }
+
+    <span class="kw">func</span> <span class="fn">refresh</span>() <span class="kw">async throws</span> {
+        <span class="pr">customerInfo</span> = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">customerInfo</span>()
+    }
+}
+
+<span class="cm">// ── Injection dans @main ──────────────────────────────────</span>
+<span class="dc">@main</span>
+<span class="kw">struct</span> <span class="tp">MyApp</span>: <span class="tp">App</span> {
+    <span class="dc">@StateObject</span> <span class="kw">private var</span> subscriptionManager = <span class="tp">SubscriptionManager</span>()
+
+    <span class="kw">init</span>() {
+        <span class="tp">Purchases</span>.<span class="fn">configure</span>(withAPIKey: <span class="st">"appl_VOTRE_KEY"</span>)
+    }
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">Scene</span> {
+        <span class="tp">WindowGroup</span> {
+            <span class="tp">RootView</span>()
+                .<span class="fn">environmentObject</span>(<span class="pr">subscriptionManager</span>)
+        }
+    }
+}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 06 — OFFERINGS
+═══════════════════════════════════ -->
+<div class="sw reveal" id="offerings">
+  <div class="s-label">Section 06</div>
+  <h2 class="s-title">Fetcher les Offerings</h2>
+  <p class="s-desc">
+    Les Offerings sont la façon dont RevenueCat t'expose les produits à afficher sur ton paywall.
+    Tu ne travailles plus jamais avec des Product IDs en dur dans ton code.
+  </p>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">PaywallViewModel.swift</span></div>
+    <pre><span class="kw">import</span> RevenueCat
+
+<span class="dc">@MainActor</span>
+<span class="kw">class</span> <span class="tp">PaywallViewModel</span>: <span class="tp">ObservableObject</span> {
+
+    <span class="dc">@Published</span> <span class="kw">var</span> offerings: <span class="tp">Offerings</span>?
+    <span class="dc">@Published</span> <span class="kw">var</span> currentOffering: <span class="tp">Offering</span>?
+    <span class="dc">@Published</span> <span class="kw">var</span> isLoading = <span class="kw">false</span>
+    <span class="dc">@Published</span> <span class="kw">var</span> error: <span class="tp">Error</span>?
+
+    <span class="kw">func</span> <span class="fn">fetchOfferings</span>() <span class="kw">async</span> {
+        <span class="pr">isLoading</span> = <span class="kw">true</span>
+        <span class="pr">error</span> = <span class="kw">nil</span>
+
+        <span class="kw">do</span> {
+            <span class="cm">// Récupère toutes les offerings depuis RevenueCat</span>
+            <span class="pr">offerings</span> = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">offerings</span>()
+
+            <span class="cm">// L'offering "current" = celle définie comme Default dans le dashboard</span>
+            <span class="cm">// ✅ TOUJOURS utiliser current, pas d'identifier en dur !</span>
+            <span class="pr">currentOffering</span> = <span class="pr">offerings</span>?.<span class="pr">current</span>
+
+            <span class="cm">// Ou une offering spécifique :</span>
+            <span class="cm">// currentOffering = offerings?["sale_offering"]</span>
+
+        } <span class="kw">catch</span> {
+            <span class="pr">self</span>.<span class="pr">error</span> = error
+        }
+
+        <span class="pr">isLoading</span> = <span class="kw">false</span>
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// Inspecter le contenu d'une Offering</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">inspectOffering</span>(_ offering: <span class="tp">Offering</span>) {
+    <span class="cm">// Tous les packages disponibles</span>
+    <span class="kw">let</span> packages = offering.<span class="pr">availablePackages</span>
+
+    <span class="cm">// Packages par type prédéfini</span>
+    <span class="kw">let</span> monthly  = offering.<span class="pr">monthly</span>     <span class="cm">// Package? — peut être nil</span>
+    <span class="kw">let</span> annual   = offering.<span class="pr">annual</span>      <span class="cm">// Package?</span>
+    <span class="kw">let</span> lifetime = offering.<span class="pr">lifetime</span>    <span class="cm">// Package?</span>
+    <span class="kw">let</span> weekly   = offering.<span class="pr">weekly</span>      <span class="cm">// Package?</span>
+
+    <span class="cm">// Les packages custom (non-prédéfinis)</span>
+    <span class="kw">for</span> package <span class="kw">in</span> packages {
+        <span class="kw">let</span> product       = package.<span class="pr">storeProduct</span>
+        <span class="kw">let</span> price         = product.<span class="pr">localizedPriceString</span>   <span class="cm">// "9,99 €"</span>
+        <span class="kw">let</span> title         = product.<span class="pr">localizedTitle</span>          <span class="cm">// "Premium Mensuel"</span>
+        <span class="kw">let</span> desc          = product.<span class="pr">localizedDescription</span>     <span class="cm">// description</span>
+        <span class="kw">let</span> periodType    = package.<span class="pr">packageType</span>              <span class="cm">// .monthly .annual .lifetime</span>
+        <span class="kw">let</span> pricePerMonth = product.<span class="pr">pricePerMonth</span>            <span class="cm">// prix normalisé/mois</span>
+        <span class="kw">let</span> introOffer    = product.<span class="pr">introductoryDiscount</span>      <span class="cm">// offre d'intro (trial)</span>
+    }
+}</pre>
+  </div>
+
+  <h3 style="font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-0.5px;margin:40px 0 16px;">Afficher les packages dans une vue SwiftUI</h3>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">PackagePickerView.swift</span></div>
+    <pre><span class="kw">import</span> SwiftUI
+<span class="kw">import</span> RevenueCat
+
+<span class="kw">struct</span> <span class="tp">PackagePickerView</span>: <span class="tp">View</span> {
+    <span class="kw">let</span> offering: <span class="tp">Offering</span>
+    <span class="dc">@State</span> <span class="kw">private var</span> selectedPackage: <span class="tp">Package</span>?
+    <span class="dc">@State</span> <span class="kw">private var</span> isPurchasing = <span class="kw">false</span>
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">VStack</span>(spacing: <span class="nm">12</span>) {
+            <span class="tp">ForEach</span>(offering.<span class="pr">availablePackages</span>, id: \.identifier) { package <span class="kw">in</span>
+                <span class="tp">PackageRowView</span>(
+                    package: package,
+                    isSelected: <span class="pr">selectedPackage</span>?.<span class="pr">identifier</span> == package.<span class="pr">identifier</span>
+                ) {
+                    <span class="pr">selectedPackage</span> = package
+                }
+            }
+
+            <span class="kw">if let</span> pkg = <span class="pr">selectedPackage</span> {
+                <span class="tp">Button</span>(<span class="st">"S'abonner — \(pkg.storeProduct.localizedPriceString)"</span>) {
+                    <span class="tp">Task</span> { <span class="kw">try await</span> <span class="fn">purchase</span>(pkg) }
+                }
+                .<span class="fn">buttonStyle</span>(<span class="tp">PrimaryButtonStyle</span>())
+            }
+        }
+        .<span class="fn">onAppear</span> {
+            <span class="cm">// Présélectionner le package annuel par défaut</span>
+            <span class="pr">selectedPackage</span> = offering.<span class="pr">annual</span> ?? offering.<span class="pr">availablePackages</span>.<span class="pr">first</span>
+        }
+    }
+}
+
+<span class="kw">struct</span> <span class="tp">PackageRowView</span>: <span class="tp">View</span> {
+    <span class="kw">let</span> package: <span class="tp">Package</span>
+    <span class="kw">let</span> isSelected: <span class="tp">Bool</span>
+    <span class="kw">let</span> onTap: () -> <span class="tp">Void</span>
+
+    <span class="kw">var</span> priceSubtitle: <span class="tp">String</span> {
+        <span class="kw">switch</span> package.<span class="pr">packageType</span> {
+        <span class="kw">case</span> .<span class="pr">annual</span>:
+            <span class="kw">if let</span> perMonth = package.<span class="pr">storeProduct</span>.<span class="pr">pricePerMonth</span> {
+                <span class="kw">return</span> <span class="st">"soit \(perMonth.localizedPrice)/mois"</span>
+            }
+            <span class="kw">return</span> <span class="st">"Facturé annuellement"</span>
+        <span class="kw">case</span> .<span class="pr">monthly</span>: <span class="kw">return</span> <span class="st">"Facturé mensuellement"</span>
+        <span class="kw">case</span> .<span class="pr">lifetime</span>: <span class="kw">return</span> <span class="st">"Paiement unique"</span>
+        <span class="kw">default</span>: <span class="kw">return</span> <span class="st">""</span>
+        }
+    }
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">HStack</span> {
+            <span class="tp">VStack</span>(alignment: .<span class="pr">leading</span>) {
+                <span class="tp">Text</span>(package.<span class="pr">storeProduct</span>.<span class="pr">localizedTitle</span>)
+                    .<span class="fn">fontWeight</span>(.<span class="pr">semibold</span>)
+                <span class="tp">Text</span>(<span class="pr">priceSubtitle</span>)
+                    .<span class="fn">font</span>(.<span class="pr">caption</span>)
+                    .<span class="fn">foregroundStyle</span>(.<span class="pr">secondary</span>)
+
+                <span class="cm">// Afficher l'essai gratuit si disponible</span>
+                <span class="kw">if let</span> intro = package.<span class="pr">storeProduct</span>.<span class="pr">introductoryDiscount</span>,
+                   intro.<span class="pr">price</span> == <span class="nm">0</span> {
+                    <span class="tp">Text</span>(<span class="st">"🎁 \(intro.subscriptionPeriod.periodTitle) gratuit"</span>)
+                        .<span class="fn">font</span>(.<span class="pr">caption</span>)
+                        .<span class="fn">foregroundStyle</span>(.<span class="pr">green</span>)
+                }
+            }
+            <span class="tp">Spacer</span>()
+            <span class="tp">Text</span>(package.<span class="pr">storeProduct</span>.<span class="pr">localizedPriceString</span>)
+                .<span class="fn">fontWeight</span>(.<span class="pr">bold</span>)
+        }
+        .<span class="fn">padding</span>()
+        .<span class="fn">background</span>(<span class="pr">isSelected</span> ? <span class="tp">Color</span>.<span class="pr">accentColor</span>.<span class="fn">opacity</span>(<span class="nm">0.1</span>) : <span class="tp">Color</span>(.<span class="pr">secondarySystemBackground</span>))
+        .<span class="fn">clipShape</span>(<span class="tp">RoundedRectangle</span>(cornerRadius: <span class="nm">12</span>))
+        .<span class="fn">overlay</span>(
+            <span class="tp">RoundedRectangle</span>(cornerRadius: <span class="nm">12</span>)
+                .<span class="fn">stroke</span>(<span class="pr">isSelected</span> ? <span class="tp">Color</span>.<span class="pr">accentColor</span> : <span class="tp">Color</span>.<span class="pr">clear</span>, lineWidth: <span class="nm">2</span>)
+        )
+        .<span class="fn">onTapGesture</span>(perform: <span class="pr">onTap</span>)
+    }
+}</pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 07 — PURCHASE
+═══════════════════════════════════ -->
+<div class="sw reveal" id="purchase">
+  <div class="s-label">Section 07</div>
+  <h2 class="s-title">Faire un Achat</h2>
+  <p class="s-desc">
+    L'API d'achat RevenueCat est propre et gère tous les edge cases automatiquement —
+    annulation, erreur réseau, achat déjà effectué, transaction en attente.
+  </p>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">PurchaseManager.swift</span></div>
+    <pre><span class="kw">import</span> RevenueCat
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 1. Achat d'un package (méthode recommandée)</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">purchase</span>(package: <span class="tp">Package</span>) <span class="kw">async</span> {
+    <span class="kw">do</span> {
+        <span class="kw">let</span> result = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">purchase</span>(package: package)
+
+        <span class="cm">// result.customerInfo : état de l'utilisateur après achat</span>
+        <span class="cm">// result.transaction  : détails de la transaction</span>
+        <span class="cm">// result.userCancelled: l'utilisateur a annulé</span>
+
+        <span class="kw">if</span> !result.<span class="pr">userCancelled</span> {
+            <span class="kw">let</span> customerInfo = result.<span class="pr">customerInfo</span>
+
+            <span class="cm">// Vérifie l'entitlement débloqué</span>
+            <span class="kw">if</span> customerInfo.<span class="pr">entitlements</span>[<span class="st">"pro"</span>]?.<span class="pr">isActive</span> == <span class="kw">true</span> {
+                <span class="cm">// ✅ Débloquer l'accès premium</span>
+                <span class="fn">unlockPremiumFeatures</span>()
+            }
+        }
+    } <span class="kw">catch</span> {
+        <span class="fn">handlePurchaseError</span>(error)
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 2. Gestion des erreurs d'achat</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">handlePurchaseError</span>(_ error: <span class="tp">Error</span>) {
+    <span class="kw">guard let</span> rcError = error <span class="kw">as?</span> <span class="tp">RevenueCat</span>.<span class="tp">ErrorCode</span> <span class="kw">else</span> {
+        <span class="cm">// Erreur générique (réseau, etc.)</span>
+        <span class="fn">showAlert</span>(<span class="st">"Une erreur est survenue. Réessaie."</span>)
+        <span class="kw">return</span>
+    }
+
+    <span class="kw">switch</span> rcError {
+    <span class="kw">case</span> .<span class="pr">purchaseCancelledError</span>:
+        <span class="kw">break</span>  <span class="cm">// L'user a annulé — ne rien faire</span>
+
+    <span class="kw">case</span> .<span class="pr">productAlreadyPurchasedError</span>:
+        <span class="cm">// Déjà acheté — restaurer les achats</span>
+        <span class="tp">Task</span> { <span class="kw">try? await</span> <span class="fn">restorePurchases</span>() }
+
+    <span class="kw">case</span> .<span class="pr">networkError</span>:
+        <span class="fn">showAlert</span>(<span class="st">"Connexion requise pour effectuer un achat."</span>)
+
+    <span class="kw">case</span> .<span class="pr">receiptAlreadyInUseError</span>:
+        <span class="cm">// Receipt utilisé par un autre compte — rare</span>
+        <span class="fn">showAlert</span>(<span class="st">"Ce receipt est déjà associé à un autre compte."</span>)
+
+    <span class="kw">default</span>:
+        <span class="fn">showAlert</span>(<span class="st">"Erreur : \(error.localizedDescription)"</span>)
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 3. Achat avec promotion (Promotional Offer)</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">purchaseWithOffer</span>(package: <span class="tp">Package</span>, discount: <span class="tp">StoreProductDiscount</span>) <span class="kw">async throws</span> {
+    <span class="cm">// Obtenir le PromotionalOffer signé par RevenueCat</span>
+    <span class="kw">let</span> promoOffer = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">promotionalOffer</span>(
+        forProductDiscount: discount,
+        product: package.<span class="pr">storeProduct</span>
+    )
+
+    <span class="cm">// Acheter avec l'offre promotionnelle</span>
+    <span class="kw">let</span> result = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">purchase</span>(
+        package: package,
+        promotionalOffer: promoOffer
+    )
+    <span class="cm">// Traiter result identiquement à un achat standard</span>
+}</pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 08 — ENTITLEMENTS
+═══════════════════════════════════ -->
+<div class="sw reveal" id="entitlements">
+  <div class="s-label">Section 08</div>
+  <h2 class="s-title">Vérifier les Entitlements</h2>
+  <p class="s-desc">
+    C'est LE pattern central : vérifier si un utilisateur a un entitlement actif pour lui donner accès aux features premium. Une seule vérification, partout dans ton app.
+  </p>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">EntitlementChecking.swift</span></div>
+    <pre><span class="kw">import</span> RevenueCat
+<span class="kw">import</span> SwiftUI
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 1. Vérification simple async/await</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">checkProAccess</span>() <span class="kw">async</span> -> <span class="tp">Bool</span> {
+    <span class="kw">do</span> {
+        <span class="kw">let</span> customerInfo = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">customerInfo</span>()
+        <span class="kw">return</span> customerInfo.<span class="pr">entitlements</span>[<span class="st">"pro"</span>]?.<span class="pr">isActive</span> == <span class="kw">true</span>
+    } <span class="kw">catch</span> {
+        <span class="kw">return</span> <span class="kw">false</span>
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 2. Via le SubscriptionManager (@EnvironmentObject)</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">struct</span> <span class="tp">PremiumFeatureView</span>: <span class="tp">View</span> {
+    <span class="dc">@EnvironmentObject</span> <span class="kw">var</span> sub: <span class="tp">SubscriptionManager</span>
+    <span class="dc">@State</span> <span class="kw">private var</span> showPaywall = <span class="kw">false</span>
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">Group</span> {
+            <span class="kw">if</span> <span class="pr">sub</span>.<span class="pr">isPro</span> {
+                <span class="cm">// ✅ Contenu premium débloqué</span>
+                <span class="tp">PremiumContent</span>()
+            } <span class="kw">else</span> {
+                <span class="cm">// 🔒 Feature verrouillée</span>
+                <span class="tp">LockedFeaturePlaceholder</span> {
+                    <span class="pr">showPaywall</span> = <span class="kw">true</span>
+                }
+            }
+        }
+        .<span class="fn">sheet</span>(isPresented: <span class="op">$</span><span class="pr">showPaywall</span>) {
+            <span class="tp">PaywallView</span>()  <span class="cm">// RevenueCatUI</span>
+        }
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 3. View Modifier pour gater facilement une vue</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">struct</span> <span class="tp">RequiresPro</span>: <span class="tp">ViewModifier</span> {
+    <span class="dc">@EnvironmentObject</span> <span class="kw">var</span> sub: <span class="tp">SubscriptionManager</span>
+    <span class="dc">@State</span> <span class="kw">private var</span> showPaywall = <span class="kw">false</span>
+
+    <span class="kw">func</span> <span class="fn">body</span>(content: <span class="tp">Content</span>) -> <span class="kw">some</span> <span class="tp">View</span> {
+        content
+            .<span class="fn">disabled</span>(!<span class="pr">sub</span>.<span class="pr">isPro</span>)
+            .<span class="fn">overlay</span>(alignment: .<span class="pr">center</span>) {
+                <span class="kw">if</span> !<span class="pr">sub</span>.<span class="pr">isPro</span> {
+                    <span class="tp">Button</span> {
+                        <span class="pr">showPaywall</span> = <span class="kw">true</span>
+                    } label: {
+                        <span class="tp">Label</span>(<span class="st">"Pro requis"</span>, systemImage: <span class="st">"lock.fill"</span>)
+                            .<span class="fn">padding</span>(<span class="nm">8</span>)
+                            .<span class="fn">background</span>(.<span class="pr">thinMaterial</span>)
+                            .<span class="fn">clipShape</span>(<span class="tp">Capsule</span>())
+                    }
+                }
+            }
+            .<span class="fn">sheet</span>(isPresented: <span class="op">$</span><span class="pr">showPaywall</span>) { <span class="tp">PaywallView</span>() }
+    }
+}
+
+<span class="kw">extension</span> <span class="tp">View</span> {
+    <span class="kw">func</span> <span class="fn">requiresPro</span>() -> <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="fn">modifier</span>(<span class="tp">RequiresPro</span>())
+    }
+}
+
+<span class="cm">// Usage :</span>
+<span class="kw">struct</span> <span class="tp">ExportButton</span>: <span class="tp">View</span> {
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">Button</span>(<span class="st">"Exporter en PDF"</span>) { <span class="fn">exportPDF</span>() }
+            .<span class="fn">requiresPro</span>()
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 4. Informations détaillées sur l'entitlement actif</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">getProDetails</span>() <span class="kw">async</span> {
+    <span class="kw">guard let</span> info = <span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">customerInfo</span>(),
+          <span class="kw">let</span> pro = info.<span class="pr">entitlements</span>[<span class="st">"pro"</span>] <span class="kw">else</span> { <span class="kw">return</span> }
+
+    <span class="kw">let</span> isActive      = pro.<span class="pr">isActive</span>
+    <span class="kw">let</span> productID     = pro.<span class="pr">productIdentifier</span>         <span class="cm">// ID du produit actif</span>
+    <span class="kw">let</span> periodType    = pro.<span class="pr">periodType</span>                  <span class="cm">// .normal .trial .intro</span>
+    <span class="kw">let</span> purchaseDate  = pro.<span class="pr">latestPurchaseDate</span>          <span class="cm">// Date du dernier achat</span>
+    <span class="kw">let</span> expirationDate = pro.<span class="pr">expirationDate</span>             <span class="cm">// Date d'expiration (nil si lifetime)</span>
+    <span class="kw">let</span> willRenew     = pro.<span class="pr">willRenew</span>                   <span class="cm">// L'abonnement va se renouveler</span>
+    <span class="kw">let</span> ownershipType = pro.<span class="pr">ownershipType</span>               <span class="cm">// .purchased .familyShared</span>
+    <span class="kw">let</span> store         = pro.<span class="pr">store</span>                        <span class="cm">// .appStore .macAppStore</span>
+    <span class="kw">let</span> isInTrialPeriod = pro.<span class="pr">periodType</span> == .<span class="pr">trial</span>      <span class="cm">// En période d'essai ?</span>
+}</pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 09 — PAYWALLS REVENUECATUI
+═══════════════════════════════════ -->
+<div class="sw reveal" id="paywall">
+  <div class="s-label">Section 09</div>
+  <h2 class="s-title">Paywalls avec RevenueCatUI</h2>
+  <p class="s-desc">
+    RevenueCatUI est le package qui te donne des paywalls prêts à l'emploi, entièrement configurables depuis le dashboard RevenueCat — sans resubmettre l'app.
+  </p>
+
+  <div class="callout c-gold">
+    <span class="ci">🚀</span>
+    <div class="cb-text">
+      <strong>Server-driven UI :</strong> Tu configures le design et le contenu du paywall depuis ton dashboard RevenueCat. Tes utilisateurs voient les changements instantanément, sans mise à jour app. Tu peux changer les couleurs, textes, et prix à la volée.
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-0.5px;margin-bottom:16px;">Méthode 1 : Auto-présentation basée sur l'Entitlement</h3>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">RootView.swift — presentPaywallIfNeeded</span></div>
+    <pre><span class="kw">import</span> SwiftUI
+<span class="kw">import</span> RevenueCat
+<span class="kw">import</span> RevenueCatUI
+
+<span class="kw">struct</span> <span class="tp">RootView</span>: <span class="tp">View</span> {
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">ContentView</span>()
+
+            <span class="cm">// ── Soft Paywall : Sheet si entitlement inactif ─────────</span>
+            .<span class="fn">presentPaywallIfNeeded</span>(
+                requiredEntitlementIdentifier: <span class="st">"pro"</span>,
+                purchaseCompleted: { customerInfo <span class="kw">in</span>
+                    <span class="tp">print</span>(<span class="st">"✅ Acheté ! Entitlements : \(customerInfo.entitlements)"</span>)
+                },
+                restoreCompleted: { customerInfo <span class="kw">in</span>
+                    <span class="tp">print</span>(<span class="st">"🔄 Restauré !"</span>)
+                    <span class="cm">// Le paywall se ferme auto si l'entitlement est maintenant actif</span>
+                }
+            )
+
+            <span class="cm">// ── Hard Paywall : Fullscreen (impossible à fermer) ─────</span>
+            <span class="cm">// .presentPaywallIfNeeded(</span>
+            <span class="cm">//     requiredEntitlementIdentifier: "pro",</span>
+            <span class="cm">//     presentationMode: .fullScreen,</span>
+            <span class="cm">//     purchaseCompleted: { _ in },</span>
+            <span class="cm">//     restoreCompleted: { _ in }</span>
+            <span class="cm">// )</span>
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// Méthode 2 : PaywallView dans un Sheet manuel</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">struct</span> <span class="tp">ContentView</span>: <span class="tp">View</span> {
+    <span class="dc">@State</span> <span class="kw">private var</span> showPaywall = <span class="kw">false</span>
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">VStack</span> {
+            <span class="tp">Button</span>(<span class="st">"Passer à Pro"</span>) { <span class="pr">showPaywall</span> = <span class="kw">true</span> }
+        }
+        .<span class="fn">sheet</span>(isPresented: <span class="op">$</span><span class="pr">showPaywall</span>) {
+            <span class="cm">// Affiche le paywall de l'Offering courante</span>
+            <span class="tp">PaywallView</span>(displayCloseButton: <span class="kw">true</span>)
+        }
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// Méthode 3 : PaywallView avec une Offering spécifique</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">struct</span> <span class="tp">SpecificPaywallView</span>: <span class="tp">View</span> {
+    <span class="kw">let</span> offering: <span class="tp">Offering</span>
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">PaywallView</span>(
+            offering: <span class="pr">offering</span>,          <span class="cm">// Offering spécifique</span>
+            displayCloseButton: <span class="kw">true</span>,    <span class="cm">// Afficher le bouton fermer</span>
+            purchaseStarted: { package <span class="kw">in</span>
+                <span class="tp">print</span>(<span class="st">"Achat démarré : \(package.identifier)"</span>)
+            },
+            purchaseCompleted: { customerInfo <span class="kw">in</span>
+                <span class="tp">print</span>(<span class="st">"✅ Terminé!"</span>)
+            },
+            purchaseCancelled: {
+                <span class="tp">print</span>(<span class="st">"Annulé"</span>)
+            },
+            restoreCompleted: { customerInfo <span class="kw">in</span>
+                <span class="tp">print</span>(<span class="st">"Restauré !"</span>)
+            },
+            purchaseFailure: { error <span class="kw">in</span>
+                <span class="tp">print</span>(<span class="st">"Erreur : \(error)"</span>)
+            }
+        )
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// Méthode 4 : PaywallView dans une NavigationStack</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">struct</span> <span class="tp">SettingsView</span>: <span class="tp">View</span> {
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">NavigationStack</span> {
+            <span class="tp">List</span> {
+                <span class="tp">NavigationLink</span>(<span class="st">"Passer à Pro 🌟"</span>) {
+                    <span class="tp">PaywallView</span>(displayCloseButton: <span class="kw">false</span>)
+                        .<span class="fn">navigationTitle</span>(<span class="st">"Premium"</span>)
+                        .<span class="fn">navigationBarTitleDisplayMode</span>(.<span class="pr">inline</span>)
+                }
+            }
+        }
+    }
+}</pre>
+  </div>
+
+  <h3 style="font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-0.5px;margin:40px 0 16px;">Xcode Previews avec RevenueCatUI</h3>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">PaywallView_Previews.swift</span></div>
+    <pre><span class="kw">import</span> RevenueCat
+<span class="kw">import</span> RevenueCatUI
+
+<span class="cm">// ── Mock product pour les previews Xcode ─────────────────</span>
+<span class="kw">struct</span> <span class="tp">PaywallView_Previews</span>: <span class="tp">PreviewProvider</span> {
+
+    <span class="kw">private static let</span> mockProduct = <span class="tp">TestStoreProduct</span>(
+        localizedTitle: <span class="st">"Premium Mensuel"</span>,
+        price: <span class="nm">9.99</span>,
+        localizedPriceString: <span class="st">"9,99 €"</span>,
+        productIdentifier: <span class="st">"com.myapp.premium.monthly"</span>,
+        productType: .<span class="pr">autoRenewableSubscription</span>,
+        localizedDescription: <span class="st">"Accès illimité à toutes les fonctionnalités."</span>,
+        subscriptionGroupIdentifier: <span class="st">"groupe_premium"</span>,
+        subscriptionPeriod: .<span class="tp">init</span>(value: <span class="nm">1</span>, unit: .<span class="pr">month</span>),
+        introductoryDiscount: <span class="tp">TestStoreProductDiscount</span>(
+            identifier: <span class="st">"trial_7days"</span>,
+            price: <span class="nm">0</span>,
+            localizedPriceString: <span class="st">"Gratuit"</span>,
+            paymentMode: .<span class="pr">freeTrial</span>,
+            subscriptionPeriod: .<span class="tp">init</span>(value: <span class="nm">7</span>, unit: .<span class="pr">day</span>),
+            numberOfPeriods: <span class="nm">1</span>,
+            type: .<span class="pr">introductoryDiscount</span>
+        )
+    )
+
+    <span class="kw">private static let</span> mockOffering = <span class="tp">Offering</span>(
+        identifier: <span class="st">"default"</span>,
+        serverDescription: <span class="st">"Offre principale"</span>,
+        metadata: [:],
+        availablePackages: [
+            .<span class="tp">init</span>(
+                identifier: <span class="st">"$rc_monthly"</span>,
+                packageType: .<span class="pr">monthly</span>,
+                storeProduct: mockProduct.<span class="fn">toStoreProduct</span>(),
+                offeringIdentifier: <span class="st">"default"</span>
+            )
+        ]
+    )
+
+    <span class="kw">static var</span> previews: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">PaywallView</span>(offering: mockOffering)
+            .<span class="fn">previewDisplayName</span>(<span class="st">"Paywall Preview"</span>)
+    }
+}</pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 10 — PAYWALL CUSTOM
+═══════════════════════════════════ -->
+<div class="sw reveal" id="custom-paywall">
+  <div class="s-label">Section 10</div>
+  <h2 class="s-title">Paywall Entièrement Custom</h2>
+  <p class="s-desc">
+    Si les templates RevenueCatUI ne te suffisent pas, tu peux créer ton propre paywall tout en utilisant RevenueCat pour les produits, achats et entitlements. Le meilleur des deux mondes.
+  </p>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">CustomPaywallView.swift — Paywall 100% custom</span></div>
+    <pre><span class="kw">import</span> SwiftUI
+<span class="kw">import</span> RevenueCat
+
+<span class="kw">struct</span> <span class="tp">CustomPaywallView</span>: <span class="tp">View</span> {
+    <span class="dc">@Environment</span>(\.dismiss) <span class="kw">var</span> dismiss
+    <span class="dc">@StateObject</span> <span class="kw">private var</span> vm = <span class="tp">CustomPaywallViewModel</span>()
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">ZStack</span> {
+            <span class="cm">// Ton background custom</span>
+            <span class="tp">LinearGradient</span>(
+                colors: [.<span class="tp">init</span>(hex: <span class="st">"#0D1C36"</span>), .<span class="tp">init</span>(hex: <span class="st">"#1A0A2E"</span>)],
+                startPoint: .<span class="pr">topLeading</span>, endPoint: .<span class="pr">bottomTrailing</span>
+            ).<span class="fn">ignoresSafeArea</span>()
+
+            <span class="tp">ScrollView</span> {
+                <span class="tp">VStack</span>(spacing: <span class="nm">24</span>) {
+
+                    <span class="cm">// ── Header ──────────────────────────────────────</span>
+                    <span class="tp">PaywallHeaderView</span>()
+
+                    <span class="cm">// ── Feature list ────────────────────────────────</span>
+                    <span class="tp">PaywallFeaturesView</span>()
+
+                    <span class="cm">// ── Packages ────────────────────────────────────</span>
+                    <span class="kw">if</span> <span class="kw">let</span> offering = <span class="pr">vm</span>.<span class="pr">offering</span> {
+                        <span class="tp">ForEach</span>(offering.<span class="pr">availablePackages</span>, id: \.identifier) { pkg <span class="kw">in</span>
+                            <span class="tp">CustomPackageCard</span>(
+                                package: pkg,
+                                isSelected: <span class="pr">vm</span>.<span class="pr">selectedPackage</span>?.<span class="pr">identifier</span> == pkg.<span class="pr">identifier</span>,
+                                onSelect: { <span class="pr">vm</span>.<span class="pr">selectedPackage</span> = pkg }
+                            )
+                        }
+                    } <span class="kw">else if</span> <span class="pr">vm</span>.<span class="pr">isLoading</span> {
+                        <span class="tp">ProgressView</span>().<span class="fn">tint</span>(.<span class="pr">yellow</span>)
+                    }
+
+                    <span class="cm">// ── CTA Button ──────────────────────────────────</span>
+                    <span class="tp">Button</span> {
+                        <span class="kw">guard let</span> pkg = <span class="pr">vm</span>.<span class="pr">selectedPackage</span> <span class="kw">else</span> { <span class="kw">return</span> }
+                        <span class="tp">Task</span> {
+                            <span class="kw">let</span> success = <span class="kw">await</span> <span class="pr">vm</span>.<span class="fn">purchase</span>(pkg)
+                            <span class="kw">if</span> success { dismiss() }
+                        }
+                    } label: {
+                        <span class="kw">if</span> <span class="pr">vm</span>.<span class="pr">isPurchasing</span> {
+                            <span class="tp">ProgressView</span>().<span class="fn">tint</span>(.<span class="pr">black</span>)
+                        } <span class="kw">else</span> {
+                            <span class="kw">let</span> price = <span class="pr">vm</span>.<span class="pr">selectedPackage</span>?.<span class="pr">storeProduct</span>.<span class="pr">localizedPriceString</span> ?? <span class="st">""</span>
+                            <span class="tp">Text</span>(<span class="st">"Commencer — \(price)"</span>)
+                                .<span class="fn">fontWeight</span>(.<span class="pr">bold</span>)
+                        }
+                    }
+                    .<span class="fn">frame</span>(maxWidth: .<span class="pr">infinity</span>)
+                    .<span class="fn">padding</span>()
+                    .<span class="fn">background</span>(<span class="tp">Color</span>.<span class="pr">yellow</span>)
+                    .<span class="fn">foregroundStyle</span>(.<span class="pr">black</span>)
+                    .<span class="fn">clipShape</span>(<span class="tp">RoundedRectangle</span>(cornerRadius: <span class="nm">14</span>))
+                    .<span class="fn">disabled</span>(<span class="pr">vm</span>.<span class="pr">selectedPackage</span> == <span class="kw">nil</span>)
+
+                    <span class="cm">// ── Restore Purchases ───────────────────────────</span>
+                    <span class="tp">Button</span>(<span class="st">"Restaurer mes achats"</span>) {
+                        <span class="tp">Task</span> { <span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">restorePurchases</span>() }
+                    }
+                    .<span class="fn">font</span>(.<span class="pr">caption</span>)
+                    .<span class="fn">foregroundStyle</span>(.<span class="pr">secondary</span>)
+
+                    <span class="cm">// ── Legal links ─────────────────────────────────</span>
+                    <span class="tp">PaywallLegalLinksView</span>()
+                }
+                .<span class="fn">padding</span>()
+            }
+        }
+        .<span class="fn">task</span> { <span class="kw">await</span> <span class="pr">vm</span>.<span class="fn">fetchOffering</span>() }
+    }
+}
+
+<span class="dc">@MainActor</span>
+<span class="kw">class</span> <span class="tp">CustomPaywallViewModel</span>: <span class="tp">ObservableObject</span> {
+    <span class="dc">@Published</span> <span class="kw">var</span> offering: <span class="tp">Offering</span>?
+    <span class="dc">@Published</span> <span class="kw">var</span> selectedPackage: <span class="tp">Package</span>?
+    <span class="dc">@Published</span> <span class="kw">var</span> isLoading = <span class="kw">false</span>
+    <span class="dc">@Published</span> <span class="kw">var</span> isPurchasing = <span class="kw">false</span>
+    <span class="dc">@Published</span> <span class="kw">var</span> error: <span class="tp">String</span>?
+
+    <span class="kw">func</span> <span class="fn">fetchOffering</span>() <span class="kw">async</span> {
+        <span class="pr">isLoading</span> = <span class="kw">true</span>
+        <span class="kw">let</span> offerings = <span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">offerings</span>()
+        <span class="pr">offering</span> = offerings?.<span class="pr">current</span>
+        <span class="pr">selectedPackage</span> = <span class="pr">offering</span>?.<span class="pr">annual</span> ?? <span class="pr">offering</span>?.<span class="pr">availablePackages</span>.<span class="pr">first</span>
+        <span class="pr">isLoading</span> = <span class="kw">false</span>
+    }
+
+    <span class="kw">func</span> <span class="fn">purchase</span>(_ package: <span class="tp">Package</span>) <span class="kw">async</span> -> <span class="tp">Bool</span> {
+        <span class="pr">isPurchasing</span> = <span class="kw">true</span>
+        <span class="kw">defer</span> { <span class="pr">isPurchasing</span> = <span class="kw">false</span> }
+
+        <span class="kw">do</span> {
+            <span class="kw">let</span> result = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">purchase</span>(package: package)
+            <span class="kw">return</span> !result.<span class="pr">userCancelled</span> && result.<span class="pr">customerInfo</span>.<span class="pr">entitlements</span>[<span class="st">"pro"</span>]?.<span class="pr">isActive</span> == <span class="kw">true</span>
+        } <span class="kw">catch</span> {
+            <span class="pr">self</span>.<span class="pr">error</span> = error.<span class="pr">localizedDescription</span>
+            <span class="kw">return false</span>
+        }
+    }
+}</pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 11 — RESTORE
+═══════════════════════════════════ -->
+<div class="sw reveal" id="restore">
+  <div class="s-label">Section 11</div>
+  <h2 class="s-title">Restore Purchases</h2>
+  <p class="s-desc">
+    <strong>Apple l'exige :</strong> toute app avec achats in-app DOIT avoir un bouton "Restaurer les achats". Sans ça, ton app sera rejetée à la review.
+  </p>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">RestorePurchases.swift</span></div>
+    <pre><span class="kw">import</span> RevenueCat
+<span class="kw">import</span> SwiftUI
+
+<span class="cm">// ── Bouton "Restaurer mes achats" ────────────────────────</span>
+<span class="kw">struct</span> <span class="tp">RestoreButton</span>: <span class="tp">View</span> {
+    <span class="dc">@State</span> <span class="kw">private var</span> isRestoring = <span class="kw">false</span>
+    <span class="dc">@State</span> <span class="kw">private var</span> showAlert   = <span class="kw">false</span>
+    <span class="dc">@State</span> <span class="kw">private var</span> alertMsg    = <span class="st">""</span>
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">Button</span> {
+            <span class="tp">Task</span> { <span class="kw">await</span> <span class="fn">restore</span>() }
+        } label: {
+            <span class="kw">if</span> <span class="pr">isRestoring</span> {
+                <span class="tp">HStack</span>(spacing: <span class="nm">6</span>) {
+                    <span class="tp">ProgressView</span>()
+                    <span class="tp">Text</span>(<span class="st">"Restauration..."</span>)
+                }
+            } <span class="kw">else</span> {
+                <span class="tp">Text</span>(<span class="st">"Restaurer mes achats"</span>)
+            }
+        }
+        .<span class="fn">disabled</span>(<span class="pr">isRestoring</span>)
+        .<span class="fn">alert</span>(<span class="pr">alertMsg</span>, isPresented: <span class="op">$</span><span class="pr">showAlert</span>) {
+            <span class="tp">Button</span>(<span class="st">"OK"</span>, role: .<span class="pr">cancel</span>) {}
+        }
+    }
+
+    <span class="kw">private func</span> <span class="fn">restore</span>() <span class="kw">async</span> {
+        <span class="pr">isRestoring</span> = <span class="kw">true</span>
+
+        <span class="kw">do</span> {
+            <span class="kw">let</span> customerInfo = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">restorePurchases</span>()
+
+            <span class="kw">if</span> customerInfo.<span class="pr">entitlements</span>[<span class="st">"pro"</span>]?.<span class="pr">isActive</span> == <span class="kw">true</span> {
+                <span class="pr">alertMsg</span> = <span class="st">"✅ Tes achats ont été restaurés ! Bienvenue à nouveau."</span>
+            } <span class="kw">else</span> {
+                <span class="pr">alertMsg</span> = <span class="st">"Aucun achat actif trouvé pour ce compte Apple ID."</span>
+            }
+        } <span class="kw">catch</span> {
+            <span class="pr">alertMsg</span> = <span class="st">"Erreur : \(error.localizedDescription)"</span>
+        }
+
+        <span class="pr">showAlert</span> = <span class="kw">true</span>
+        <span class="pr">isRestoring</span> = <span class="kw">false</span>
+    }
+}
+
+<span class="cm">// ── Intégration dans ton paywall ──────────────────────────</span>
+<span class="cm">// Toujours visible, en bas du paywall — exigé par Apple Guidelines</span>
+<span class="kw">struct</span> <span class="tp">PaywallFooter</span>: <span class="tp">View</span> {
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">VStack</span>(spacing: <span class="nm">12</span>) {
+            <span class="tp">RestoreButton</span>()
+                .<span class="fn">font</span>(.<span class="pr">caption</span>)
+                .<span class="fn">foregroundStyle</span>(.<span class="pr">secondary</span>)
+
+            <span class="tp">HStack</span>(spacing: <span class="nm">16</span>) {
+                <span class="tp">Link</span>(<span class="st">"Conditions d'utilisation"</span>, destination: <span class="tp">URL</span>(string: <span class="st">"https://monapp.com/cgu"</span>)!)
+                <span class="tp">Link</span>(<span class="st">"Politique de confidentialité"</span>, destination: <span class="tp">URL</span>(string: <span class="st">"https://monapp.com/privacy"</span>)!)
+            }
+            .<span class="fn">font</span>(.<span class="pr">caption2</span>)
+            .<span class="fn">foregroundStyle</span>(.<span class="pr">tertiary</span>)
+
+            <span class="tp">Text</span>(<span class="st">"L'abonnement se renouvelle automatiquement. Annulable à tout moment via les Réglages."</span>)
+                .<span class="fn">font</span>(.<span class="pr">caption2</span>)
+                .<span class="fn">foregroundStyle</span>(.<span class="pr">tertiary</span>)
+                .<span class="fn">multilineTextAlignment</span>(.<span class="pr">center</span>)
+        }
+    }
+}</pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 12 — USER MANAGEMENT
+═══════════════════════════════════ -->
+<div class="sw reveal" id="users">
+  <div class="s-label">Section 12</div>
+  <h2 class="s-title">User Management</h2>
+  <p class="s-desc">
+    RevenueCat génère un Anonymous ID par défaut. Si ton app a un système de comptes, identifie tes utilisateurs pour que leurs achats persistent correctement entre appareils et installations.
+  </p>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">UserManagement.swift</span></div>
+    <pre><span class="kw">import</span> RevenueCat
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 1. Connexion : logIn avec un App User ID</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">onUserLogin</span>(userID: <span class="tp">String</span>) <span class="kw">async</span> {
+    <span class="kw">do</span> {
+        <span class="cm">// Lie l'App User ID au compte RevenueCat</span>
+        <span class="cm">// Si l'user avait déjà des achats anonymes, ils sont transférés</span>
+        <span class="kw">let</span> (customerInfo, created) = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">logIn</span>(userID)
+
+        <span class="kw">if</span> created {
+            <span class="tp">print</span>(<span class="st">"Nouveau user RevenueCat créé pour : \(userID)"</span>)
+        } <span class="kw">else</span> {
+            <span class="tp">print</span>(<span class="st">"User existant identifié. Entitlements : \(customerInfo.entitlements)"</span>)
+        }
+    } <span class="kw">catch</span> {
+        <span class="tp">print</span>(<span class="st">"Erreur login : \(error)"</span>)
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 2. Déconnexion : logOut</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">onUserLogout</span>() <span class="kw">async</span> {
+    <span class="kw">do</span> {
+        <span class="cm">// Crée un nouvel anonymous ID pour le prochain utilisateur</span>
+        <span class="kw">let</span> _ = <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">logOut</span>()
+    } <span class="kw">catch</span> {
+        <span class="tp">print</span>(<span class="st">"Erreur logout : \(error)"</span>)
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 3. Informations sur l'utilisateur actuel</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">getUserInfo</span>() <span class="kw">async</span> {
+    <span class="kw">let</span> appUserID   = <span class="tp">Purchases</span>.shared.<span class="pr">appUserID</span>    <span class="cm">// ID actuel</span>
+    <span class="kw">let</span> isAnonymous = <span class="tp">Purchases</span>.shared.<span class="pr">isAnonymous</span>  <span class="cm">// vrai si pas de logIn()</span>
+
+    <span class="kw">if let</span> info = <span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">customerInfo</span>() {
+        <span class="kw">let</span> firstSeen       = info.<span class="pr">firstSeen</span>               <span class="cm">// Première fois vu</span>
+        <span class="kw">let</span> latestExpiresDate = info.<span class="pr">latestExpirationDate</span>   <span class="cm">// Prochaine expiration</span>
+        <span class="kw">let</span> activeSubscriptions = info.<span class="pr">activeSubscriptions</span>  <span class="cm">// Set de Product IDs actifs</span>
+        <span class="kw">let</span> allPurchasedProducts = info.<span class="pr">allPurchasedProductIdentifiers</span>  <span class="cm">// Historique</span>
+        <span class="kw">let</span> managementURL   = info.<span class="pr">managementURL</span>            <span class="cm">// URL Apple pour gérer l'abo</span>
+    }
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// 4. Intégration avec Supabase/Firebase Auth</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// Pattern typique : après authentification, logIn RevenueCat</span>
+<span class="kw">func</span> <span class="fn">syncWithAuth</span>(authUserID: <span class="tp">String</span>) <span class="kw">async</span> {
+    <span class="cm">// NE JAMAIS utiliser l'email comme App User ID (RGPD!)</span>
+    <span class="cm">// Utilise l'UUID interne de ton système d'auth</span>
+    <span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">logIn</span>(authUserID)
+}</pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 13 — PATTERNS AVANCÉS
+═══════════════════════════════════ -->
+<div class="sw reveal" id="avance">
+  <div class="s-label">Section 13</div>
+  <h2 class="s-title">Patterns Avancés</h2>
+  <p class="s-desc">Ces patterns sont utilisés dans les apps en production avec de vrais revenus.</p>
+
+  <div class="two-col">
+    <div class="tc-text">
+      <h3>SubscriptionService — Architecture propre</h3>
+      <p>Abstrait toute la logique RevenueCat dans un Service isolé. Facilite les tests, le changement de provider, et maintient une interface stable.</p>
+      <div class="chips">
+        <span class="chip chip-g">Protocol-based</span>
+        <span class="chip chip-gr">Testable</span>
+        <span class="chip chip-c">Mock-friendly</span>
+      </div>
+    </div>
+    <div class="code-block" style="margin:0;">
+      <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">SubscriptionService.swift</span></div>
+      <pre><span class="kw">protocol</span> <span class="tp">SubscriptionService</span> {
+    <span class="kw">var</span> isPro: <span class="tp">Bool</span> { <span class="kw">get</span> <span class="kw">async</span> }
+    <span class="kw">func</span> <span class="fn">purchase</span>(_ pkg: <span class="tp">Package</span>) <span class="kw">async throws</span> -> <span class="tp">CustomerInfo</span>
+    <span class="kw">func</span> <span class="fn">restore</span>() <span class="kw">async throws</span> -> <span class="tp">CustomerInfo</span>
+    <span class="kw">func</span> <span class="fn">currentOffering</span>() <span class="kw">async throws</span> -> <span class="tp">Offering</span>?
+}
+
+<span class="kw">final class</span> <span class="tp">RevenueCatSubscriptionService</span>: <span class="tp">SubscriptionService</span> {
+    <span class="kw">var</span> isPro: <span class="tp">Bool</span> {
+        <span class="kw">get async</span> {
+            (<span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">customerInfo</span>())
+                ?.<span class="pr">entitlements</span>[<span class="st">"pro"</span>]?.<span class="pr">isActive</span> == <span class="kw">true</span>
+        }
+    }
+    <span class="kw">func</span> <span class="fn">purchase</span>(_ pkg: <span class="tp">Package</span>) <span class="kw">async throws</span> -> <span class="tp">CustomerInfo</span> {
+        <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">purchase</span>(package: pkg).<span class="pr">customerInfo</span>
+    }
+    <span class="kw">func</span> <span class="fn">restore</span>() <span class="kw">async throws</span> -> <span class="tp">CustomerInfo</span> {
+        <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">restorePurchases</span>()
+    }
+    <span class="kw">func</span> <span class="fn">currentOffering</span>() <span class="kw">async throws</span> -> <span class="tp">Offering</span>? {
+        <span class="kw">try await</span> <span class="tp">Purchases</span>.shared.<span class="fn">offerings</span>().<span class="pr">current</span>
+    }
+}
+
+<span class="cm">// Mock pour les tests</span>
+<span class="kw">final class</span> <span class="tp">MockSubscriptionService</span>: <span class="tp">SubscriptionService</span> {
+    <span class="kw">var</span> isPro: <span class="tp">Bool</span> { <span class="kw">get async</span> { <span class="kw">return false</span> } }
+    <span class="kw">func</span> <span class="fn">purchase</span>(_ pkg: <span class="tp">Package</span>) <span class="kw">async throws</span> -> <span class="tp">CustomerInfo</span> {
+        <span class="kw">throw</span> <span class="tp">CancellationError</span>()
+    }
+    <span class="kw">func</span> <span class="fn">restore</span>() <span class="kw">async throws</span> -> <span class="tp">CustomerInfo</span> {
+        <span class="kw">throw</span> <span class="tp">CancellationError</span>()
+    }
+    <span class="kw">func</span> <span class="fn">currentOffering</span>() <span class="kw">async throws</span> -> <span class="tp">Offering</span>? { <span class="kw">nil</span> }
+}</pre>
+    </div>
+  </div>
+
+  <!-- Observer pattern -->
+  <div style="margin-top:56px;">
+    <h3 style="font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-0.5px;margin-bottom:16px;">CustomerInfo Stream — React en temps réel</h3>
+    <div class="code-block">
+      <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">CustomerInfoStream.swift</span></div>
+      <pre><span class="kw">import</span> RevenueCat
+
+<span class="cm">// ── Écouter les changements en temps réel ────────────────</span>
+<span class="cm">// customerInfoStream est un AsyncSequence — parfait pour SwiftUI</span>
+<span class="kw">class</span> <span class="tp">SubscriptionState</span>: <span class="tp">ObservableObject</span> {
+    <span class="dc">@Published</span> <span class="kw">private(set) var</span> isPro = <span class="kw">false</span>
+    <span class="dc">@Published</span> <span class="kw">private(set) var</span> isLoading = <span class="kw">true</span>
+    <span class="dc">@Published</span> <span class="kw">private(set) var</span> expirationDate: <span class="tp">Date</span>?
+
+    <span class="kw">init</span>() {
+        <span class="tp">Task</span> { <span class="kw">await</span> <span class="fn">observe</span>() }
+    }
+
+    <span class="dc">@MainActor</span>
+    <span class="kw">private func</span> <span class="fn">observe</span>() <span class="kw">async</span> {
+        <span class="kw">for await</span> info <span class="kw">in</span> <span class="tp">Purchases</span>.shared.<span class="pr">customerInfoStream</span> {
+            <span class="pr">isPro</span> = info.<span class="pr">entitlements</span>[<span class="st">"pro"</span>]?.<span class="pr">isActive</span> == <span class="kw">true</span>
+            <span class="pr">expirationDate</span> = info.<span class="pr">entitlements</span>[<span class="st">"pro"</span>]?.<span class="pr">expirationDate</span>
+            <span class="pr">isLoading</span> = <span class="kw">false</span>
+        }
+    }
+}
+
+<span class="cm">// ── Utilisation dans une vue ──────────────────────────────</span>
+<span class="kw">struct</span> <span class="tp">ProBadgeView</span>: <span class="tp">View</span> {
+    <span class="dc">@StateObject</span> <span class="kw">private var</span> state = <span class="tp">SubscriptionState</span>()
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">HStack</span> {
+            <span class="kw">if</span> <span class="pr">state</span>.<span class="pr">isLoading</span> {
+                <span class="tp">ProgressView</span>()
+            } <span class="kw">else if</span> <span class="pr">state</span>.<span class="pr">isPro</span> {
+                <span class="tp">Label</span>(<span class="st">"Pro"</span>, systemImage: <span class="st">"star.fill"</span>)
+                    .<span class="fn">foregroundStyle</span>(.<span class="pr">yellow</span>)
+
+                <span class="kw">if let</span> exp = <span class="pr">state</span>.<span class="pr">expirationDate</span> {
+                    <span class="tp">Text</span>(<span class="st">"Expire \(exp, style: .relative)"</span>)
+                        .<span class="fn">font</span>(.<span class="pr">caption</span>)
+                        .<span class="fn">foregroundStyle</span>(.<span class="pr">secondary</span>)
+                }
+            }
+        }
+    }
+}</pre>
+    </div>
+  </div>
+
+  <!-- FREE TRIAL DETECTION -->
+  <div style="margin-top:48px;">
+    <h3 style="font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-0.5px;margin-bottom:16px;">Détecter et Afficher les Essais Gratuits</h3>
+    <div class="code-block">
+      <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">FreeTrialDetection.swift</span></div>
+      <pre><span class="kw">import</span> RevenueCat
+
+<span class="cm">// ── Vérifier si un package a un essai gratuit ────────────</span>
+<span class="kw">func</span> <span class="fn">trialInfo</span>(for package: <span class="tp">Package</span>) -> <span class="tp">String</span>? {
+    <span class="kw">guard let</span> intro = package.<span class="pr">storeProduct</span>.<span class="pr">introductoryDiscount</span>,
+          intro.<span class="pr">price</span> == <span class="nm">0</span>,                      <span class="cm">// Prix 0 = trial gratuit</span>
+          intro.<span class="pr">paymentMode</span> == .<span class="pr">freeTrial</span>         <span class="cm">// Type trial</span>
+    <span class="kw">else</span> { <span class="kw">return nil</span> }
+
+    <span class="kw">let</span> period = intro.<span class="pr">subscriptionPeriod</span>
+    <span class="kw">switch</span> (period.<span class="pr">unit</span>, period.<span class="pr">value</span>) {
+    <span class="kw">case</span> (.<span class="pr">day</span>, <span class="nm">7</span>)  : <span class="kw">return</span> <span class="st">"7 jours gratuits"</span>
+    <span class="kw">case</span> (.<span class="pr">day</span>, <span class="nm">14</span>) : <span class="kw">return</span> <span class="st">"14 jours gratuits"</span>
+    <span class="kw">case</span> (.<span class="pr">month</span>, <span class="nm">1</span>): <span class="kw">return</span> <span class="st">"1 mois gratuit"</span>
+    <span class="kw">case</span> (.<span class="pr">month</span>, <span class="nm">3</span>): <span class="kw">return</span> <span class="st">"3 mois gratuits"</span>
+    <span class="kw">default</span>: <span class="kw">return</span> <span class="st">"\(period.value) \(period.unit.description) gratuit(s)"</span>
+    }
+}
+
+<span class="cm">// ── Vérifier si l'user est éligible au trial ─────────────</span>
+<span class="cm">// (un user qui a déjà eu un trial n'en a plus un)</span>
+<span class="kw">func</span> <span class="fn">checkTrialEligibility</span>(for product: <span class="tp">StoreProduct</span>) <span class="kw">async</span> -> <span class="tp">IntroEligibilityStatus</span> {
+    <span class="kw">let</span> eligibility = <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">checkTrialOrIntroDiscountEligibility</span>(product: product)
+    <span class="kw">return</span> eligibility
+    <span class="cm">// .eligible   = peut avoir le trial</span>
+    <span class="cm">// .ineligible = a déjà eu un trial sur ce subscription group</span>
+    <span class="cm">// .unknown    = impossible à déterminer</span>
+}
+
+<span class="cm">// ── Afficher le CTA selon l'éligibilité ──────────────────</span>
+<span class="kw">struct</span> <span class="tp">CTAButton</span>: <span class="tp">View</span> {
+    <span class="kw">let</span> package: <span class="tp">Package</span>
+    <span class="dc">@State</span> <span class="kw">private var</span> trialLabel: <span class="tp">String</span>?
+
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">Button</span>(<span class="pr">trialLabel</span> ?? <span class="st">"Continuer — \(package.storeProduct.localizedPriceString)"</span>) {}
+            .<span class="fn">task</span> {
+                <span class="kw">let</span> status = <span class="kw">await</span> <span class="fn">checkTrialEligibility</span>(for: package.<span class="pr">storeProduct</span>)
+                <span class="kw">if</span> status == .<span class="pr">eligible</span>, <span class="kw">let</span> info = <span class="fn">trialInfo</span>(for: package) {
+                    <span class="pr">trialLabel</span> = <span class="st">"Commencer — \(info)"</span>
+                }
+            }
+    }
+}</pre>
+    </div>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 14 — TESTING
+═══════════════════════════════════ -->
+<div class="sw reveal" id="testing">
+  <div class="s-label">Section 14</div>
+  <h2 class="s-title">Testing & Debug</h2>
+  <p class="s-desc">Tester les achats in-app sans dépenser d'argent réel — voici les bonnes pratiques.</p>
+
+  <div class="two-col">
+    <div class="tc-text">
+      <h3>Sandbox Testing avec un Testeur Sandbox</h3>
+      <p>Apple fournit des comptes "Sandbox" pour tester les achats sur un vrai device sans payer. Crée des comptes sur App Store Connect → Users and Access → Sandbox Testers.</p>
+      <div class="chips">
+        <span class="chip chip-g">Device physique</span>
+        <span class="chip chip-gr">Gratuit</span>
+        <span class="chip chip-c">Le plus réaliste</span>
+      </div>
+    </div>
+    <div class="tc-text">
+      <h3>StoreKit Configuration File</h3>
+      <p>Pour le simulateur, crée un fichier <span class="ic">.storekit</span> dans Xcode avec tes produits mockés. Aucune connexion App Store Connect requise. Idéal pour le dev rapide.</p>
+      <div class="chips">
+        <span class="chip chip-g">Simulateur OK</span>
+        <span class="chip chip-gr">Offline</span>
+        <span class="chip chip-p">Xcode intégré</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">Debug.swift — RevenueCat Debug Overlay</span></div>
+    <pre><span class="kw">import</span> RevenueCat
+<span class="kw">import</span> SwiftUI
+
+<span class="cm">// ── Overlay de debug RevenueCat (SwiftUI) ────────────────</span>
+<span class="cm">// Affiche un overlay flottant avec l'état complet de l'user</span>
+<span class="kw">struct</span> <span class="tp">RootView</span>: <span class="tp">View</span> {
+    <span class="kw">var</span> body: <span class="kw">some</span> <span class="tp">View</span> {
+        <span class="tp">ContentView</span>()
+        <span class="kw">#if</span> DEBUG
+            .<span class="fn">debugRevenueCatOverlay</span>()  <span class="cm">// ← Overlay RevenueCat</span>
+        <span class="kw">#endif</span>
+    }
+}
+
+<span class="cm">// ── Créer un achat forcé en debug ─────────────────────────</span>
+<span class="kw">func</span> <span class="fn">debugGrantPro</span>() <span class="kw">async</span> {
+    <span class="kw">#if</span> DEBUG
+    <span class="cm">// En sandbox : achète le produit avec le compte sandbox</span>
+    <span class="cm">// L'achat sandbox est annulé automatiquement au bout de 5 min (abo mensuel)</span>
+    <span class="kw">if let</span> offering = <span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">offerings</span>(),
+       <span class="kw">let</span> monthly = offering.<span class="pr">current</span>?.<span class="pr">monthly</span> {
+        <span class="kw">let</span> _ = <span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">purchase</span>(package: monthly)
+    }
+    <span class="kw">#endif</span>
+}
+
+<span class="cm">// ── Vérifier l'état complet depuis les logs ───────────────</span>
+<span class="kw">func</span> <span class="fn">printRevenueCatState</span>() <span class="kw">async</span> {
+    <span class="kw">#if</span> DEBUG
+    <span class="kw">guard let</span> info = <span class="kw">try?</span> <span class="kw">await</span> <span class="tp">Purchases</span>.shared.<span class="fn">customerInfo</span>() <span class="kw">else</span> { <span class="kw">return</span> }
+
+    <span class="tp">print</span>(<span class="st">"═══ RevenueCat State ═══"</span>)
+    <span class="tp">print</span>(<span class="st">"App User ID : \(Purchases.shared.appUserID)"</span>)
+    <span class="tp">print</span>(<span class="st">"Is Anonymous: \(Purchases.shared.isAnonymous)"</span>)
+    <span class="tp">print</span>(<span class="st">"Active Subs : \(info.activeSubscriptions)"</span>)
+    <span class="tp">print</span>(<span class="st">"Entitlements: \(info.entitlements.active.keys)"</span>)
+    <span class="tp">print</span>(<span class="st">"Expires At  : \(info.latestExpirationDate as Any)"</span>)
+    <span class="kw">#endif</span>
+}</pre>
+  </div>
+
+  <div class="callout c-cyan">
+    <span class="ci">⚡</span>
+    <div class="cb-text">
+      <strong>Durées sandbox accélérées :</strong> En sandbox Apple, les abonnements se renouvellent très rapidement — 1 mois = 5 minutes, 1 an = 1 heure. Tu peux donc tester tout le cycle de vie d'un abonnement (achat → renouvellement → expiration) en quelques minutes.
+    </div>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     SECTION 15 — WEBHOOKS & ANALYTICS
+═══════════════════════════════════ -->
+<div class="sw reveal" id="webhooks">
+  <div class="s-label">Section 15</div>
+  <h2 class="s-title">Webhooks & Analytics</h2>
+  <p class="s-desc">
+    RevenueCat peut envoyer des événements en temps réel vers ton backend ou tes outils analytics. Parfait pour déclencher des emails, mettre à jour une base de données, ou segmenter tes users.
+  </p>
+
+  <h3 style="font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-0.5px;margin-bottom:16px;">Événements envoyés par RevenueCat</h3>
+
+  <table class="tbl">
+    <thead><tr><th>ÉVÉNEMENT</th><th>DÉCLENCHEUR</th><th>USE CASE</th></tr></thead>
+    <tbody>
+      <tr><td class="t-gold">INITIAL_PURCHASE</td><td>Premier achat d'un abonnement</td><td>Email de bienvenue, activation côté serveur</td></tr>
+      <tr><td class="t-gold">RENEWAL</td><td>Renouvellement automatique</td><td>Comptabilité, mise à jour accès</td></tr>
+      <tr><td class="t-gold">CANCELLATION</td><td>User annule l'auto-renouvellement</td><td>Email de rétention, offre de remise</td></tr>
+      <tr><td class="t-gold">UNCANCELLATION</td><td>User réactive après annulation</td><td>Notification équipe succès</td></tr>
+      <tr><td class="t-gold">NON_RENEWING_PURCHASE</td><td>Achat non-récurrent (lifetime, consumable)</td><td>Activation accès permanent</td></tr>
+      <tr><td class="t-gold">EXPIRATION</td><td>Abonnement expiré (non renouvelé)</td><td>Email de reconquête, downgrade accès</td></tr>
+      <tr><td class="t-gold">BILLING_ISSUE</td><td>Paiement échoué</td><td>Email "mets à jour ta carte"</td></tr>
+      <tr><td class="t-gold">PRODUCT_CHANGE</td><td>Upgrade/downgrade de plan</td><td>Mise à jour des permissions</td></tr>
+      <tr><td class="t-gold">REFUND</td><td>Remboursement Apple accordé</td><td>Révocation accès, alerte interne</td></tr>
+      <tr><td class="t-gold">TRANSFER</td><td>Achats transférés entre comptes</td><td>Synchronisation multi-device</td></tr>
+    </tbody>
+  </table>
+
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Swift</span><span class="cb-file">AnalyticsIntegration.swift — Attributs & Intégrations</span></div>
+    <pre><span class="kw">import</span> RevenueCat
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// Attributs utilisateur pour les intégrations tierces</span>
+<span class="cm">// RevenueCat envoie ces données à Amplitude, Mixpanel, etc.</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="kw">func</span> <span class="fn">setupUserAttributes</span>(user: <span class="tp">AppUser</span>) {
+    <span class="cm">// Email — pour les intégrations qui en ont besoin</span>
+    <span class="tp">Purchases</span>.shared.<span class="fn">setEmail</span>(user.<span class="pr">email</span>)
+
+    <span class="cm">// Nom (optionnel)</span>
+    <span class="tp">Purchases</span>.shared.<span class="fn">setDisplayName</span>(user.<span class="pr">displayName</span>)
+
+    <span class="cm">// Push notification token</span>
+    <span class="tp">Purchases</span>.shared.<span class="fn">setPushToken</span>(user.<span class="pr">pushToken</span>)
+
+    <span class="cm">// Numéro de téléphone</span>
+    <span class="tp">Purchases</span>.shared.<span class="fn">setPhoneNumber</span>(user.<span class="pr">phoneNumber</span>)
+
+    <span class="cm">// IDs des plateformes d'attribution (pour les intégrations)</span>
+    <span class="tp">Purchases</span>.shared.<span class="fn">setMixpanelDistinctID</span>(mixpanelID)
+    <span class="tp">Purchases</span>.shared.<span class="fn">setAmplitudeUserID</span>(amplitudeID)
+    <span class="tp">Purchases</span>.shared.<span class="fn">setFirebaseAppInstanceID</span>(firebaseID)
+    <span class="tp">Purchases</span>.shared.<span class="fn">setBrazeID</span>(brazeID)
+
+    <span class="cm">// Attributs custom (clé/valeur)</span>
+    <span class="tp">Purchases</span>.shared.<span class="fn">setAttributes</span>([
+        <span class="st">"plan"</span>       : user.<span class="pr">planName</span>,
+        <span class="st">"signup_date"</span>: user.<span class="pr">signupDate</span>.<span class="fn">description</span>,
+        <span class="st">"country"</span>    : <span class="tp">Locale</span>.current.<span class="pr">region</span>?.<span class="pr">identifier</span> ?? <span class="st">"unknown"</span>
+    ])
+}
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// Intégration Amplitude — côté dashboard RevenueCat</span>
+<span class="cm">// Settings → Integrations → Amplitude → Enter API Key</span>
+<span class="cm">// RevenueCat envoie automatiquement tous les events d'achat</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// Webhook Handler (exemple avec Vapor/Swift backend)</span>
+<span class="cm">// ════════════════════════════════════════════════════════</span>
+<span class="cm">// POST /revenuecat-webhook</span>
+<span class="cm">// Content-Type: application/json</span>
+<span class="cm">// Authorization: Bearer {REVENUECAT_WEBHOOK_AUTH_KEY}</span>
+<span class="cm">//</span>
+<span class="cm">// Payload :</span>
+<span class="cm">// {</span>
+<span class="cm">//   "api_version": "1.0",</span>
+<span class="cm">//   "event": {</span>
+<span class="cm">//     "type": "INITIAL_PURCHASE",</span>
+<span class="cm">//     "app_user_id": "user_abc123",</span>
+<span class="cm">//     "product_id": "com.myapp.premium.monthly",</span>
+<span class="cm">//     "price": 9.99,</span>
+<span class="cm">//     "currency": "EUR",</span>
+<span class="cm">//     "period_type": "NORMAL",</span>
+<span class="cm">//     "purchased_at_ms": 1717000000000,</span>
+<span class="cm">//     "expiration_at_ms": 1719600000000</span>
+<span class="cm">//   }</span>
+<span class="cm">// }</span></pre>
+  </div>
+</div>
+
+<hr class="hr">
+
+<!-- ═══════════════════════════════════
+     CHECKLIST FINALE
+═══════════════════════════════════ -->
+<div class="sw reveal">
+  <div class="s-label">Bonus</div>
+  <h2 class="s-title">Checklist de Production</h2>
+  <div class="code-block">
+    <div class="cb-header"><div class="cb-dots"><div class="cbd cbd-r"></div><div class="cbd cbd-y"></div><div class="cbd cbd-g"></div></div><span class="cb-tag">Checklist</span></div>
+    <pre><span class="tok">CONFIGURATION</span>
+[ ] In-App Purchase capability activée dans Xcode
+[ ] Produits créés dans App Store Connect
+[ ] Sandbox Testers créés dans App Store Connect
+[ ] Produits importés dans RevenueCat Dashboard
+[ ] Entitlement "pro" créé et lié aux produits
+[ ] Offering "default" créée avec les Packages
+[ ] Purchases.configure() dans @main init() (AVANT toute vue)
+[ ] Purchases.logLevel = .debug en DEBUG uniquement
+
+<span class="tok">CODE</span>
+[ ] Vérification via entitlement (jamais Product ID en dur)
+[ ] customerInfoStream écouté pour mises à jour temps réel
+[ ] Bouton "Restaurer mes achats" présent sur le paywall
+[ ] Liens CGU + Politique de confidentialité sur le paywall
+[ ] Mention légale abonnement auto-renouvelable
+[ ] Gestion des erreurs d'achat (cancelled, network, etc.)
+[ ] logIn() / logOut() si app avec comptes utilisateurs
+
+<span class="tok">PAYWALL</span>
+[ ] PaywallView ou Custom Paywall affiché au bon moment
+[ ] displayCloseButton selon le type (soft vs hard paywall)
+[ ] Free trial visible si user éligible
+[ ] Prix localisés (localizedPriceString, pas hardcodé)
+[ ] Essai gratuit highlighté si disponible
+
+<span class="tok">TEST</span>
+[ ] Achat testé sur device physique avec Sandbox Tester
+[ ] Restore testé et fonctionnel
+[ ] Renouvellement observé (attendre 5 min en sandbox)
+[ ] Annulation testée
+[ ] Upgrade/downgrade testé si applicable
+[ ] debugRevenueCatOverlay() activé en DEBUG
+[ ] Webhooks testés si backend connecté
+
+<span class="tok">APP STORE REVIEW</span>
+[ ] Restore Purchases visible et fonctionnel
+[ ] Pas de prix dans les screenshots (utiliser les vrais prix)
+[ ] Description abonnement précise dans App Store Connect
+[ ] Subscription renewal info dans le paywall</pre>
+  </div>
+</div>
+
+<!-- PRICING -->
+<div class="sw reveal" id="pricing">
+  <div class="s-label">Section 16</div>
+  <h2 class="s-title">Tarifs</h2>
+  <p class="s-desc">RevenueCat est gratuit jusqu'à 2 500 $ de MRR — suffisant pour lancer et valider ton app.</p>
+
+  <div class="pricing-grid">
+    <div class="p-card">
+      <div class="p-plan">BUILD</div>
+      <div class="p-price">0$<sub>/mois</sub></div>
+      <p class="p-desc">Jusqu'à 2 500$ de MRR. Parfait pour le lancement.</p>
+      <ul class="p-feats">
+        <li><span class="pok">✓</span> Jusqu'à $2 500 MRR</li>
+        <li><span class="pok">✓</span> Apps illimitées</li>
+        <li><span class="pok">✓</span> Paywalls RevenueCatUI</li>
+        <li><span class="pok">✓</span> Analytics de base</li>
+        <li><span class="pok">✓</span> Webhooks</li>
+        <li><span class="pno">–</span> Customer Center</li>
+        <li><span class="pno">–</span> Experiments (A/B)</li>
+      </ul>
+    </div>
+    <div class="p-card pf">
+      <div class="p-badge">★ POPULAIRE</div>
+      <div class="p-plan">SCALE</div>
+      <div class="p-price">199$<sub>/mois</sub></div>
+      <p class="p-desc">Pour les apps avec traction. Analytics avancés, A/B tests, Customer Center.</p>
+      <ul class="p-feats">
+        <li><span class="pok">✓</span> MRR illimité (1% au-delà de $2.5k)</span></li>
+        <li><span class="pok">✓</span> Experiments (A/B pricing)</li>
+        <li><span class="pok">✓</span> Customer Center</li>
+        <li><span class="pok">✓</span> Analytics avancés</li>
+        <li><span class="pok">✓</span> Targeting</li>
+        <li><span class="pok">✓</span> Intégrations tierces</li>
+        <li><span class="pok">✓</span> Support prioritaire</li>
+      </ul>
+    </div>
+    <div class="p-card">
+      <div class="p-plan">ENTERPRISE</div>
+      <div class="p-price">Sur devis</div>
+      <p class="p-desc">Volume élevé, SLA, support dédié, contrat personnalisé.</p>
+      <ul class="p-feats">
+        <li><span class="pok">✓</span> Tarif négocié</li>
+        <li><span class="pok">✓</span> SLA garanti</li>
+        <li><span class="pok">✓</span> CSM dédié</li>
+        <li><span class="pok">✓</span> Onboarding personnalisé</li>
+        <li><span class="pok">✓</span> SSO / SAML</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout c-gold">
+    <span class="ci">💡</span>
+    <div class="cb-text">
+      <strong>Calcul des frais :</strong> Sur le plan Scale, RevenueCat prend 1% de tes revenus au-delà de 2 500$/mois. À 10 000$/mois de MRR, tu paies 199$ de base + (10 000 - 2 500) × 1% = 199 + 75 = <strong>274$/mois</strong>. Apple prend déjà 15-30%, alors 1% de plus pour ne pas avoir à gérer StoreKit toi-même… c'est raisonnable.
+    </div>
+  </div>
+</div>
+
+<!-- CTA FINAL -->
+<div style="background: linear-gradient(135deg, var(--navy2), #0a0d22); border-top: 1px solid var(--border); padding: 100px 48px; text-align: center; position: relative; overflow: hidden;">
+  <div style="position:absolute;width:800px;height:400px;background:radial-gradient(ellipse,rgba(245,200,66,0.06),transparent);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;"></div>
+  <div style="max-width:620px; margin:0 auto; position:relative;">
+    <div style="display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;background:var(--gold-dim);border:1px solid rgba(245,200,66,0.2);padding:6px 16px;border-radius:3px;margin-bottom:28px;">
+      $ tes revenus t'attendent
+    </div>
+    <h2 style="font-family:var(--display);font-size:clamp(32px,5vw,64px);font-weight:900;letter-spacing:-2px;margin-bottom:18px;line-height:1.0;color:var(--text);">
+      Monétise ton app<br><span style="color:var(--gold);">en 15 minutes.</span>
+    </h2>
+    <p style="color:var(--text2);font-size:17px;margin-bottom:44px;line-height:1.7;">
+      Gratuit jusqu'à $2 500 de MRR. Pas de carte bancaire.<br>La plateforme utilisée par 30 000+ apps dans le monde.
+    </p>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+      <a href="https://app.revenuecat.com/signup" class="btn-gold" target="_blank">Créer un compte gratuit →</a>
+      <a href="https://www.revenuecat.com/docs/getting-started/quickstart" class="btn-ghost-gold" target="_blank">Documentation ↗</a>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo">$ REVENUECAT × SWIFTUI</div>
+  <p style="color:var(--text3);font-size:14px;max-width:500px;margin:0 auto 20px;line-height:1.6;">Guide créé pour les développeurs iOS & macOS francophones. Ce guide n'est pas affilié à RevenueCat Inc.</p>
+  <ul class="f-links">
+    <li><a href="https://revenuecat.com" target="_blank">Site officiel</a></li>
+    <li><a href="https://www.revenuecat.com/docs/getting-started/quickstart" target="_blank">Documentation</a></li>
+    <li><a href="https://github.com/RevenueCat/purchases-ios" target="_blank">GitHub SDK</a></li>
+    <li><a href="https://app.revenuecat.com/signup" target="_blank">Créer un compte</a></li>
+    <li><a href="https://community.revenuecat.com" target="_blank">Communauté</a></li>
+  </ul>
+  <p class="f-copy">Guide RevenueCat × SwiftUI — 2025 — Pour la communauté iOS FR</p>
+</footer>
+
+<script>
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.07 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+  const secs = document.querySelectorAll('[id]');
+  const lnks = document.querySelectorAll('.nav-links a');
+  window.addEventListener('scroll', () => {
+    let cur = '';
+    secs.forEach(s => { if(scrollY >= s.offsetTop - 110) cur = s.id; });
+    lnks.forEach(l => { l.style.color = l.getAttribute('href')==='#'+cur ? 'var(--gold)' : ''; });
+  });
+</script>
+</body>
+</html>
